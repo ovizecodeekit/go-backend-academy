@@ -1008,3 +1008,6 @@ footer {
     transition-duration: 0.01ms !important;
   }
 }
+/* Instant theme changes prevent intermediate low-contrast color blends. */
+button, .phase-card { transition: none; }
+.primary-link { color: #fff !important; }
