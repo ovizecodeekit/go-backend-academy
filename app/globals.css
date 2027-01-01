@@ -1069,3 +1069,56 @@ a.lesson-link.current {
 .practice-check .muted {
   color: var(--text);
 }
+
+.execution-diagram {
+  margin: 20px 0 0;
+  width: 100%;
+}
+.diagram-preview {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0c1828;
+}
+.diagram-preview:focus-visible {
+  outline-offset: 4px;
+}
+.diagram-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.diagram-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  margin: 10px 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.diagram-caption a {
+  font-weight: 600;
+}
+.diagram-transcript {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 12px 16px;
+}
+.diagram-transcript summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.diagram-transcript li {
+  margin-bottom: 10px;
+}
+.diagram-transcript li span {
+  display: block;
+  margin-top: 3px;
+}
+.diagram-transcript p {
+  margin-bottom: 0;
+}

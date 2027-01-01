@@ -2,7 +2,7 @@
 
 Version 1.0 · Public educational release
 
-Free, independent Go backend engineering curriculum. Next.js App Router, React and strict TypeScript. Ten phases and 142 roadmap topics mapped directly to 175 published units, each with its own concepts, examples, execution flow, detailed worked explanation, practical verification criteria, exercise, solution and three-question quiz.
+Free, independent Go backend engineering curriculum. Next.js App Router, React and strict TypeScript. Ten phases and 142 roadmap topics mapped directly to 175 published units, each with its own concepts, examples, execution flow, detailed worked explanation, practical verification criteria, exercise, solution and three-question quiz. Each lesson also has a unique downloadable execution/workflow PNG and accessible text equivalent.
 
 ## Run locally
 Use Node.js 24 and npm:
@@ -19,6 +19,7 @@ npm run audit
 Browser tests run against the production build. CI also runs axe accessibility checks in light and dark themes, Lighthouse audits, and Go vulnerability scanning, race tests with disposable PostgreSQL and RabbitMQ services.
 ## Learning features
 - Documentation-style navigation, direct lesson URLs, search, light/dark/system themes, feedback quizzes, bookmarks, browser-local progress, JSON import/export and revision.
+- 175 individually authored execution diagrams: static lesson-specific PNGs rendered at build time by Next.js, with state snapshots, alternative paths and a text equivalent. These are illustrative traces, not runtime recordings.
 - 24 conceptual simulations: eight direct-manipulation labs plus sixteen distinct step-based execution models covering memory, errors, scheduling, pipelines, context, HTTP, pools, rate limiting and caching. No arbitrary Go execution.
 - Searchable cheatsheet and downloadable client-side self-reported completion PDF gated by completion of all units and capstone self-assessment.
 - Ten project milestones and runnable Go 1.26.12 educational capstone in `project/bank`, including a concurrent memory ledger, persistent PostgreSQL transfers, registration/password hashing and signed JWTs and rotating refresh sessions, ownership enforcement, transactional outbox and idempotent HTTP/RabbitMQ event consumers, Docker Compose and integration tests.

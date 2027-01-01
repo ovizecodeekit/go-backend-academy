@@ -10,6 +10,7 @@ import {
   RecordProgress,
 } from "../lib/progress";
 import VisualLab from "./VisualLab";
+import ExecutionDiagram from "./ExecutionDiagram";
 import { scenarios } from "../lib/scenarios";
 import { topicLessonIds } from "../lib/topic-map";
 import { cancellationProgram, deepDives } from "../lib/deep-dive";
@@ -671,6 +672,10 @@ export default function Academy({
                   ))}
                 </ol>
               </section>
+              <section id="execution-diagram">
+                <h2>Visual execution diagram</h2>
+                <ExecutionDiagram lesson={lesson} />
+              </section>
               <section id="deep-dive">
                 <h2>Worked example and deeper explanation</h2>
                 <p>{deepDives[lesson.id].walkthrough}</p>
@@ -815,6 +820,7 @@ export default function Academy({
               {[
                 "concept",
                 "flow",
+                "execution-diagram",
                 "deep-dive",
                 "simulation",
                 "comparison",
@@ -825,7 +831,11 @@ export default function Academy({
                 .filter((s) => s !== "simulation" || !!sceneId)
                 .map((s) => (
                   <a key={s} href={"#" + s}>
-                    {s === "deep-dive" ? "Worked example" : s}
+                    {s === "deep-dive"
+                      ? "Worked example"
+                      : s === "execution-diagram"
+                        ? "Execution diagram"
+                        : s}
                   </a>
                 ))}
             </aside>

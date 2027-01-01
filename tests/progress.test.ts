@@ -126,3 +126,29 @@ test("the displayed complete cancellation program matches the Go example", async
     ),
   );
 });
+
+test("every published lesson has a unique authored execution trace", async () => {
+  const { executionDiagrams, diagramUrl } =
+    await import("../lib/execution-diagrams.ts");
+  assert.deepEqual(
+    Object.keys(executionDiagrams).sort(),
+    lessons.map((l) => l.id).sort(),
+  );
+  assert.equal(
+    new Set(Object.values(executionDiagrams).map((d) => JSON.stringify(d)))
+      .size,
+    lessons.length,
+  );
+  for (const lesson of lessons) {
+    const diagram = executionDiagrams[lesson.id];
+    assert.ok(
+      diagram.steps.length >= 3 && diagram.steps.length <= 4,
+      lesson.id,
+    );
+    assert.ok(diagram.alternative.length > 20, lesson.id);
+    for (const step of diagram.steps) {
+      assert.ok(step.action.trim() && step.state.trim(), lesson.id);
+    }
+    assert.equal(diagramUrl(lesson.id), "/diagrams/" + lesson.id);
+  }
+});
