@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"strings"
 	"sync"
 )
 
@@ -66,7 +67,7 @@ func (s *Store) Get(ctx context.Context, owner, id string) (Account, error) {
 // Transfer atomically moves integer cents and records a scoped idempotent receipt.
 // It is durable only until process exit; the SQL migration illustrates persistence.
 func (s *Store) Transfer(ctx context.Context, owner, from, to, key string, amount int64) (Receipt, error) {
-	if owner == "" || key == "" || len(key) > 128 || from == to || amount <= 0 {
+	if owner == "" || from == "" || to == "" || key == "" || len(key) > 128 || from == to || amount <= 0 || strings.ContainsRune(owner+from+to+key, 0) {
 		return Receipt{}, ErrInvalid
 	}
 	if err := ctx.Err(); err != nil {

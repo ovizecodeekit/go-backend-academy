@@ -1,5 +1,7 @@
 # Go Backend Academy
 
+Version 1.0 · Public educational release
+
 Free, independent Go backend engineering curriculum. Next.js App Router, React and strict TypeScript. Ten phases and 142 roadmap topics mapped directly to 175 published units, each with its own concepts, examples, execution flow, exercise, solution and three-question quiz.
 
 ## Run locally
@@ -12,16 +14,17 @@ npm test
 npm run build
 npx playwright install chromium
 npm run test:e2e
+npm run audit
 ```
-Browser tests run against the production build. CI also runs axe accessibility checks in light and dark themes, Lighthouse audits, and Go race tests with a disposable PostgreSQL service.
+Browser tests run against the production build. CI also runs axe accessibility checks in light and dark themes, Lighthouse audits, and Go vulnerability scanning, race tests with disposable PostgreSQL and RabbitMQ services.
 ## Learning features
 - Documentation-style navigation, direct lesson URLs, search, light/dark/system themes, feedback quizzes, bookmarks, browser-local progress, JSON import/export and revision.
 - 24 conceptual simulations: eight direct-manipulation labs plus sixteen distinct step-based execution models covering memory, errors, scheduling, pipelines, context, HTTP, pools, rate limiting and caching. No arbitrary Go execution.
 - Searchable cheatsheet and downloadable client-side self-reported completion PDF gated by completion of all units and capstone self-assessment.
-- Ten project milestones and runnable Go 1.25 educational capstone in `project/bank`, including a concurrent memory ledger, persistent PostgreSQL transfers, registration/password hashing and signed JWTs, ownership enforcement, transactional outbox and a separate idempotent HTTP event consumer, Docker Compose and integration tests.
+- Ten project milestones and runnable Go 1.26.12 educational capstone in `project/bank`, including a concurrent memory ledger, persistent PostgreSQL transfers, registration/password hashing and signed JWTs and rotating refresh sessions, ownership enforcement, transactional outbox and idempotent HTTP/RabbitMQ event consumers, Docker Compose and integration tests.
 
 ## Scope and limitations
-Every roadmap topic has a direct lesson destination, with extra worked units for related concepts and the full historical 12A.1–12A.14 sequence. The course is an original educational reconstruction, not a verbatim archive of all prior conversations. Some examples are snippets or annotated pseudocode, not standalone compilable programs. The capstone is a local teaching system, not real banking software. The local identity service is not an audited identity provider, and the HTTP relay is not a full message broker. Automated axe scans cover six core routes in light and dark mode; Lighthouse audits home and a representative lesson. These are sampled automated checks, not a claim of full WCAG certification. Independent human review of every lesson and snippet remains advisable. Certificates are non-accredited and self-reported.
+Every roadmap topic has a direct lesson destination, with extra worked units for related concepts and the full historical 12A.1–12A.14 sequence. The course is an original educational reconstruction, not a verbatim archive of all prior conversations. Some examples are snippets or annotated pseudocode, not standalone compilable programs. The capstone is a local teaching system, not real banking software. The local identity service is not an audited identity provider; the optional RabbitMQ stack is a local teaching instance, not a managed production cluster. Automated axe scans cover eleven core routes in light and dark mode; Lighthouse audits home and a representative lesson. These are sampled automated checks, not a claim of full WCAG certification. Independent human review of every lesson and snippet remains advisable. Certificates are non-accredited and self-reported.
 
 ## Architecture
 - `app/`: routes and global design tokens

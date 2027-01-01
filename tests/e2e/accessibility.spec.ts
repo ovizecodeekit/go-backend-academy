@@ -8,6 +8,11 @@ for (const path of [
   "/certificate",
   "/project",
   "/settings",
+  "/dashboard",
+  "/learn/phase-3",
+  "/revision",
+  "/cheatsheet",
+  "/about",
 ]) {
   test("WCAG 2.2 AA automated check " + path, async ({ page }) => {
     await page.goto(path);
@@ -47,4 +52,26 @@ test("skip link and mobile controls are keyboard accessible", async ({
     page.getByRole("button", { name: "Toggle navigation" }),
   ).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
+});
+test("mobile layout does not horizontally overflow core views", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of [
+    "/",
+    "/dashboard",
+    "/learn/job-cancel",
+    "/lab",
+    "/project",
+    "/certificate",
+  ]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      path,
+    ).toBe(true);
+  }
 });

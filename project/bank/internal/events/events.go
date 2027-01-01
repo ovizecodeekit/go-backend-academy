@@ -23,6 +23,7 @@ type Relay struct {
 	DB         *sql.DB
 	Client     *http.Client
 	URL, Token string
+	Publish    func(context.Context, Event) error
 }
 
 // One claims a single row with SKIP LOCKED. Network latency holds a transaction
@@ -43,29 +44,40 @@ func (r Relay) One(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	e.Payload = payload
-	body, err := json.Marshal(e)
-	if err != nil {
+	if r.Publish != nil {
+		if err = r.Publish(ctx, e); err != nil {
+			return false, err
+		}
+	} else if err = r.httpPublish(ctx, e); err != nil {
 		return false, err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.URL, bytes.NewReader(body))
-	if err != nil {
-		return false, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+r.Token)
-	res, err := r.Client.Do(req)
-	if err != nil {
-		return false, err
-	}
-	defer res.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
-	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return false, fmt.Errorf("consumer status %d", res.StatusCode)
 	}
 	if _, err = tx.ExecContext(ctx, "UPDATE outbox SET published_at=now() WHERE id=$1", e.ID); err != nil {
 		return false, err
 	}
 	return true, tx.Commit()
+}
+func (r Relay) httpPublish(ctx context.Context, e Event) error {
+	body, err := json.Marshal(e)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.URL, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+r.Token)
+	res, err := r.Client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		return fmt.Errorf("consumer status %d", res.StatusCode)
+	}
+
+	return nil
 }
 func Consumer(db *sql.DB, token string) http.Handler {
 	mux := http.NewServeMux()
@@ -82,11 +94,16 @@ func Consumer(db *sql.DB, token string) http.Handler {
 			return
 		}
 		// This durable insert is the side effect; repeated deliveries are harmless.
-		if _, err := db.ExecContext(r.Context(), "INSERT INTO received_events(id,payload) VALUES($1,$2::jsonb) ON CONFLICT(id) DO NOTHING", e.ID, string(e.Payload)); err != nil {
+		if err := Record(r.Context(), db, e); err != nil {
 			http.Error(w, "temporary error", 503)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 	return mux
+}
+
+func Record(ctx context.Context, db *sql.DB, e Event) error {
+	_, err := db.ExecContext(ctx, "INSERT INTO received_events(id,payload) VALUES($1,$2::jsonb) ON CONFLICT(id) DO NOTHING", e.ID, string(e.Payload))
+	return err
 }

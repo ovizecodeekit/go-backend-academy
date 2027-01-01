@@ -1458,7 +1458,7 @@ export const expansion = (
         "Run as non-root.",
       ],
       "Do not assume disabling CGO works for every dependency.",
-      'FROM golang:1.25 AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /app ./cmd/api\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /app /app\nENTRYPOINT ["/app"]',
+      'FROM golang:1.26.12 AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /app ./cmd/api\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /app /app\nENTRYPOINT ["/app"]',
       "Explain why multi-stage builds reduce runtime footprint.",
       "Compiler, source and build cache remain in builder stage; runtime receives only needed binary and files.",
       "Node containers usually include runtime and dependencies; pure Go often deploys a single binary.",

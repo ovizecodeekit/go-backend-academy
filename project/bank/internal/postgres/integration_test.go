@@ -66,13 +66,34 @@ func TestPersistentFlow(t *testing.T) {
 	call("POST", "/login", `{"user":"unknown","password":"bad-password"}`, "", "", 401)
 	token := func(user string) string {
 		w := call("POST", "/login", credentials(user), "", "", 200)
-		var v map[string]string
+		var v auth.Session
 		if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
 			t.Fatal(err)
 		}
-		return v["access_token"]
+		return v.AccessToken
 	}
 	at, bt := token(alice), token(bob)
+	// Refresh rotation, replay revocation, and explicit logout.
+	loginResponse := call("POST", "/login", credentials(alice), "", "", 200)
+	var session auth.Session
+	if err := json.Unmarshal(loginResponse.Body.Bytes(), &session); err != nil || session.RefreshToken == "" {
+		t.Fatalf("bad session: %v", err)
+	}
+	payloadFor := func(token string) string { return fmt.Sprintf(`{"refresh_token":%q}`, token) }
+	refreshed := call("POST", "/refresh", payloadFor(session.RefreshToken), "", "", 200)
+	var next auth.Session
+	if err := json.Unmarshal(refreshed.Body.Bytes(), &next); err != nil || next.RefreshToken == session.RefreshToken {
+		t.Fatalf("rotation failed: %v", err)
+	}
+	call("POST", "/refresh", payloadFor(session.RefreshToken), "", "", 401)
+	call("POST", "/refresh", payloadFor(next.RefreshToken), "", "", 401)
+	loginResponse = call("POST", "/login", credentials(alice), "", "", 200)
+	if err := json.Unmarshal(loginResponse.Body.Bytes(), &session); err != nil {
+		t.Fatal(err)
+	}
+	call("POST", "/logout", payloadFor(session.RefreshToken), "", "", 204)
+	call("POST", "/refresh", payloadFor(session.RefreshToken), "", "", 401)
+
 	call("GET", "/accounts/"+a, "", bt, "", 403)
 	call("GET", "/accounts/"+a, "", at, "", 200)
 	body := fmt.Sprintf(`{"from":%q,"to":%q,"amount_cents":100}`, a, b)

@@ -1352,7 +1352,7 @@ const inputs: Input[] = [
     "Write a framework-neutral GetAccount service signature.",
     "GetAccount(ctx context.Context,owner,id string)(Account,error)",
     "Comparable to Express or Fastify framework adapters around business logic.",
-    "https://gin-gonic.com/docs/",
+    "https://github.com/gin-gonic/gin",
     [
       [
         "Which layer should know gin.Context?",
@@ -2162,7 +2162,7 @@ const inputs: Input[] = [
     "refresh-tokens",
     "Refresh tokens",
     "Design session renewal, rotation and revocation.",
-    "Access tokens should be short-lived; refresh tokens enable session renewal without repeated password entry. Treat refresh tokens as high-value secrets. Store a hashed opaque token server-side, rotate atomically on use, and revoke token families on suspicious reuse. Secure browser cookies require appropriate SameSite, HttpOnly and Secure settings and CSRF defenses. This lesson is a design exercise; the local capstone deliberately does not implement refresh sessions.",
+    "Access tokens should be short-lived; refresh tokens enable session renewal without repeated password entry. Treat refresh tokens as high-value secrets. Store a hashed opaque token server-side, rotate atomically on use, and revoke token families on suspicious reuse. Secure browser cookies require appropriate SameSite, HttpOnly and Secure settings and CSRF defenses. The local capstone implements opaque refresh-token rotation, replay revocation and logout; the example below is a design sketch.",
     "// Pseudocode: one atomic rotation\nBEGIN\nvalidate unused refresh record\nmark old token consumed\ninsert hash of new refresh token\nCOMMIT",
     [
       "Authenticate refresh token.",
@@ -3309,7 +3309,7 @@ const inputs: Input[] = [
     "Do not run uncontrolled load against production or third-party sites.",
     "Choose pass criteria for a staging account-read workload.",
     "Example: 95% under 200ms at agreed traffic, errors under 1%, no resource saturation; validate against real SLO.",
-    "Same load-testing methodology acrossGo and Node.",
+    "Same load-testing methodology across Go and Node.",
     "https://grafana.com/docs/k6/latest/",
     [
       [
@@ -3505,7 +3505,7 @@ const inputs: Input[] = [
     "Multi-stage builds",
     "Separate compile toolchain from minimal runtime image.",
     "Docker multi-stage builds use a builder image to compile and a separate final image to run artifacts. Copy only required binaries and runtime assets. Use dependency files first to improve caching, build with appropriate CGO settings, and ensure the runtime image has certificates/timezone data if needed. Nonroot runtime reduces privilege; it is not a complete security boundary.",
-    'FROM golang:1.25 AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /bank ./cmd/api\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /bank /bank\nENTRYPOINT ["/bank"]',
+    'FROM golang:1.26.12 AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /bank ./cmd/api\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /bank /bank\nENTRYPOINT ["/bank"]',
     [
       "Download dependencies and compile in builder.",
       "Copy only runtime artifact.",
@@ -3628,7 +3628,7 @@ const inputs: Input[] = [
     "GitHub Actions",
     "Automate build and test checks for pull requests and main.",
     "A GitHub Actions workflow defines triggers, jobs and steps. Use pull_request and push events for CI, pinned reviewed action versions, minimal permissions and explicitly configured toolchain. Service containers support database integration tests. Deployment should follow passing checks and use protected environment/secrets where needed. Keep build logs and artifacts available for debugging.",
-    "name: Go CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-go@v5\n        with: {go-version: '1.25.x'}\n      - run: go test -race ./...",
+    "name: Go CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-go@v5\n        with: {go-version: '1.26.12'}\n      - run: go test -race ./...",
     [
       "Trigger clean runner on commit.",
       "Set up toolchain and test.",
@@ -3955,7 +3955,7 @@ const inputs: Input[] = [
     "message-queues",
     "Message queues",
     "Understand durable asynchronous delivery and acknowledgments.",
-    "A message broker decouples producers and consumers and may store messages durably according to configuration. At-least-once delivery can redeliver after failures, so use stable IDs and idempotent consumers. Acknowledgment should occur only after required processing commits. Configure retry delay and dead-letter policy, monitor lag and do not assume delivery order across partitions. The capstone models similar semantics with an HTTP outbox.",
+    "A message broker decouples producers and consumers and may store messages durably according to configuration. At-least-once delivery can redeliver after failures, so use stable IDs and idempotent consumers. Acknowledgment should occur only after required processing commits. Configure retry delay and dead-letter policy, monitor lag and do not assume delivery order across partitions. The capstone offers both an HTTP outbox relay and an optional RabbitMQ broker with persistent messages, publisher confirms and manual acknowledgments.",
     "publish event ID → broker stores → consumer handles → durable commit → ACK\nCrash before ACK may lead to redelivery.",
     [
       "Publish stable event identifier.",
@@ -3966,7 +3966,7 @@ const inputs: Input[] = [
     "Design duplicate-safe email notification consumer.",
     "Persist event ID and intended side effect atomically where possible; external send still requires provider idempotency or reconciliation.",
     "Like RabbitMQ, Kafka or BullMQ workflows in Node, with distinct delivery guarantees.",
-    "https://www.rabbitmq.com/docs/confirms",
+    "https://pkg.go.dev/github.com/rabbitmq/amqp091-go",
     [
       [
         "At-least-once means?",
@@ -4160,7 +4160,7 @@ const inputs: Input[] = [
     "outbox",
     "Outbox pattern",
     "Persist event intent atomically with domain change and deliver idempotently.",
-    "The transactional outbox inserts an event record in the same database transaction as a domain mutation. A relay later reads unpublished rows, publishes, and marks them sent after acknowledgment. If it crashes between delivery and marking, duplicate delivery can occur; use stable IDs and consumer deduplication. Monitor age and retries, use bounded leases or locks, and design poison-event handling. The capstone implements a bounded HTTP relay.",
+    "The transactional outbox inserts an event record in the same database transaction as a domain mutation. A relay later reads unpublished rows, publishes, and marks them sent after acknowledgment. If it crashes between delivery and marking, duplicate delivery can occur; use stable IDs and consumer deduplication. Monitor age and retries, use bounded leases or locks, and design poison-event handling. The capstone implements bounded HTTP and RabbitMQ delivery options.",
     "BEGIN;\n-- validate, lock and update balances\nINSERT INTO outbox(id,event_type,payload) VALUES ($1,$2,$3);\nCOMMIT;\n-- Relay later sends and marks published.",
     [
       "Commit balances, receipt and outbox together.",
@@ -4324,7 +4324,7 @@ const inputs: Input[] = [
     "capstone-delivery",
     "Capstone: integrated Bank Account backend",
     "Demonstrate a tested local backend from domain logic through delivery.",
-    "Use the reference project as an integrated practice system. Run memory mode and test concurrent transfers; then start PostgreSQL mode, register fictional users, login and transfer with a stable key. Verify unauthorized access, replay, persisted balances, outbox delivery and consumer deduplication. Inspect CI race tests and build. Document limitations honestly: no real banking, full identity lifecycle or external production broker.",
+    "Use the reference project as an integrated practice system. Run memory mode and test concurrent transfers; then start PostgreSQL mode, register fictional users, login and transfer with a stable key. Verify unauthorized access, replay, persisted balances, outbox delivery and consumer deduplication. Inspect CI race tests and build. Document limitations honestly: no real banking, audited identity platform or production broker deployment.",
     "cd project/bank\ngo test -race ./...\nexport JWT_SECRET=$(openssl rand -hex 32)\nexport EVENT_TOKEN=$(openssl rand -hex 32)\ndocker compose up --build",
     [
       "Validate memory domain and HTTP tests.",

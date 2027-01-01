@@ -1,0 +1,31 @@
+# Overlay: replace HTTP delivery with a real local RabbitMQ queue.
+# Use with: docker compose -f compose.yaml -f compose.rabbit.yaml up --build
+services:
+  rabbit:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: academy
+      RABBITMQ_DEFAULT_PASS: local-broker-password
+    volumes:
+      - broker:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  consumer:
+    environment:
+      EVENT_MODE: rabbit-consumer
+      AMQP_URL: amqp://academy:local-broker-password@rabbit:5672/
+    depends_on:
+      rabbit:
+        condition: service_healthy
+  relay:
+    environment:
+      EVENT_MODE: rabbit-relay
+      AMQP_URL: amqp://academy:local-broker-password@rabbit:5672/
+    depends_on:
+      rabbit:
+        condition: service_healthy
+volumes:
+  broker:
