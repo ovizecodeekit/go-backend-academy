@@ -1066,3 +1066,6 @@ a.lesson-link.current {
 .logo {
   background: #076a80;
 }
+.practice-check .muted {
+  color: var(--text);
+}
