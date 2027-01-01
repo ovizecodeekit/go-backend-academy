@@ -13,15 +13,15 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
-Browser tests run against the production build. CI also runs the Go capstone tests.
+Browser tests run against the production build. CI also runs axe accessibility checks in light and dark themes, Lighthouse audits, and Go race tests with a disposable PostgreSQL service.
 ## Learning features
 - Documentation-style navigation, direct lesson URLs, search, light/dark/system themes, feedback quizzes, bookmarks, browser-local progress, JSON import/export and revision.
 - 24 conceptual simulations: eight direct-manipulation labs plus sixteen distinct step-based execution models covering memory, errors, scheduling, pipelines, context, HTTP, pools, rate limiting and caching. No arbitrary Go execution.
 - Searchable cheatsheet and downloadable client-side self-reported completion PDF gated by completion of all units and capstone self-assessment.
-- Ten project milestones and runnable Go 1.25 educational capstone in `project/bank`, including a concurrent in-memory ledger, idempotent transfer API, input validation, demo authorization, graceful shutdown, race tests, Dockerfile and PostgreSQL schema.
+- Ten project milestones and runnable Go 1.25 educational capstone in `project/bank`, including a concurrent memory ledger, persistent PostgreSQL transfers, registration/password hashing and signed JWTs, ownership enforcement, transactional outbox and a separate idempotent HTTP event consumer, Docker Compose and integration tests.
 
 ## Scope and limitations
-The lessons group related roadmap topics rather than claiming to reproduce every historical transcript. Some examples are snippets or annotated pseudocode, not standalone compilable programs. The capstone is not real banking software; durable PostgreSQL integration, production identity, external queues, and distributed services remain guided extensions. Independent content review, formal accessibility/performance audits and advanced project integrations remain follow-up work. Certificates are non-accredited and self-reported.
+The lessons group related roadmap topics rather than claiming to reproduce every historical transcript. Some examples are snippets or annotated pseudocode, not standalone compilable programs. The capstone is a local teaching system, not real banking software. The local identity service is not an audited identity provider, and the HTTP relay is not a full message broker. Independent content review and broader manual accessibility/performance assessments remain follow-up work. Certificates are non-accredited and self-reported.
 
 ## Architecture
 - `app/`: routes and global design tokens
