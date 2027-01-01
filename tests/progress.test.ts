@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  blank,
+  completed,
+  emptyRecord,
+  parseProgress,
+  channelAction,
+} from "../lib/progress.ts";
+import { lessons, phases } from "../lib/curriculum.ts";
+test("completion requires study, exercise, and quiz", () => {
+  assert.equal(completed(emptyRecord()), false);
+  assert.equal(
+    completed({ read: true, exercise: true, best: 2, wrong: [0] }),
+    true,
+  );
+  assert.equal(
+    completed({ read: true, exercise: false, best: 3, wrong: [] }),
+    false,
+  );
+});
+test("progress roundtrip and corruption", () => {
+  assert.deepEqual(parseProgress(JSON.stringify(blank())), blank());
+  assert.throws(() => parseProgress('{"version":2}'));
+  const p = blank();
+  p.lessons.a = { read: true, exercise: true, best: 4, wrong: [] };
+  assert.throws(() => parseProgress(JSON.stringify(p)));
+});
+test("channel FIFO, full buffer, close and drain", () => {
+  const a = channelAction({ queue: [], closed: false, next: 1 }, "send", 1);
+  assert.deepEqual(a.state.queue, ["J1"]);
+  assert.match(channelAction(a.state, "send", 1).message, /block/);
+  const b = channelAction(a.state, "close", 1);
+  assert.match(channelAction(b.state, "send", 1).message, /panic/);
+  const c = channelAction(b.state, "receive", 1);
+  assert.match(c.message, /J1, ok=true/);
+  assert.match(channelAction(c.state, "receive", 1).message, /ok=false/);
+});
+test("all published units have unique IDs, exercises, and three valid questions", () => {
+  assert.equal(phases.length, 10);
+  assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length);
+  assert.deepEqual(
+    phases.flatMap((p) => p.ids).sort(),
+    lessons.map((l) => l.id).sort(),
+  );
+  for (const l of lessons) {
+    assert.ok(l.explanation && l.exercise && l.solution && l.code);
+    assert.equal(l.quiz.length, 3);
+    for (const q of l.quiz)
+      assert.ok(q.answer >= 0 && q.answer < q.options.length);
+  }
+});
