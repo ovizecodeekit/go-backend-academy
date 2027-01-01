@@ -1,0 +1,50 @@
+# Local teaching environment only. Do not reuse these credentials in production.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: academy
+      POSTGRES_PASSWORD: local-demo-password
+      POSTGRES_DB: academy
+    volumes:
+      - ledger:/var/lib/postgresql/data
+      - ./migrations/001.sql:/docker-entrypoint-initdb.d/001.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U academy -d academy"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgres://academy:local-demo-password@db:5432/academy?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to a random value of at least 32 bytes}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db:
+        condition: service_healthy
+  consumer:
+    build: .
+    entrypoint: ["/events"]
+    environment:
+      EVENT_MODE: consumer
+      DATABASE_URL: postgres://academy:local-demo-password@db:5432/academy?sslmode=disable
+      EVENT_TOKEN: ${EVENT_TOKEN:?set EVENT_TOKEN}
+    depends_on:
+      db:
+        condition: service_healthy
+  relay:
+    build: .
+    entrypoint: ["/events"]
+    environment:
+      EVENT_MODE: relay
+      DATABASE_URL: postgres://academy:local-demo-password@db:5432/academy?sslmode=disable
+      EVENT_TOKEN: ${EVENT_TOKEN:?set EVENT_TOKEN}
+      EVENT_URL: http://consumer:8081/events
+    depends_on:
+      db:
+        condition: service_healthy
+      consumer:
+        condition: service_started
+volumes:
+  ledger:

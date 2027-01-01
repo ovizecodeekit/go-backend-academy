@@ -1,10 +1,12 @@
 FROM golang:1.25 AS build
 WORKDIR /src
-COPY go.mod ./
+COPY go.mod go.sum ./
+RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
-RUN CGO_ENABLED=0 go build -o /bank ./cmd/api
+RUN CGO_ENABLED=0 go build -o /bank ./cmd/api && CGO_ENABLED=0 go build -o /events ./cmd/events
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /bank /bank
-EXPOSE 8080
+COPY --from=build /events /events
+EXPOSE 8080 8081
 ENTRYPOINT ["/bank"]

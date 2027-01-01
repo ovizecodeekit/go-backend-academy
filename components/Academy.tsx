@@ -103,7 +103,9 @@ function Code({ code }: { code: string }) {
       <pre>
         {code.split("\n").map((line, i) => (
           <div key={i}>
-            <span className="line-number">{i + 1}</span>
+            <span className="line-number" aria-hidden="true">
+              {i + 1}
+            </span>
             <code>
               {line
                 .split(
@@ -402,11 +404,16 @@ export default function Academy({
   const [cheatQuery, setCheatQuery] = useState("");
   return (
     <div className="shell">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <header>
         <button
           className="mobile-menu"
           onClick={() => setMobile((x) => !x)}
           aria-label="Toggle navigation"
+          aria-expanded={mobile}
+          aria-controls="course-navigation"
         >
           ☰
         </button>
@@ -447,12 +454,17 @@ export default function Academy({
           <option value="dark">Dark</option>
         </select>
       </header>
-      <aside className={mobile ? "sidebar visible" : "sidebar"}>
+      <nav
+        id="course-navigation"
+        aria-label="Course navigation"
+        className={mobile ? "sidebar visible" : "sidebar"}
+      >
         <div className="side-label">LEARN</div>
         {nav.map(([p, t]) => (
           <button
             key={p}
             className={section === p ? "nav-link current" : "nav-link"}
+            aria-current={section === p ? "page" : undefined}
             onClick={() => go(p)}
           >
             {t}
@@ -471,6 +483,7 @@ export default function Academy({
                   "lesson-link " + (lesson?.id === id ? "current" : "")
                 }
                 onClick={() => open(id)}
+                aria-current={lesson?.id === id ? "page" : undefined}
               >
                 <span>{completed(progress.lessons[id]) ? "✓" : "○"}</span>
                 {lessons.find((l) => l.id === id)?.title}
@@ -484,8 +497,12 @@ export default function Academy({
             </button>
           </details>
         ))}
-      </aside>
-      <main className={lesson ? "main lesson-main" : "main"}>
+      </nav>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={lesson ? "main lesson-main" : "main"}
+      >
         {message && (
           <div className="notice" role="status">
             {message}
@@ -501,7 +518,10 @@ export default function Academy({
               </div>
               <div className="lesson-heading">
                 <h1>{lesson.title}</h1>
-                <button onClick={bookmark}>
+                <button
+                  onClick={bookmark}
+                  aria-pressed={progress.bookmarks.includes(lesson.id)}
+                >
                   {progress.bookmarks.includes(lesson.id)
                     ? "★ Saved"
                     : "☆ Save"}
@@ -622,7 +642,7 @@ export default function Academy({
                 </button>
               </div>
             </div>
-            <aside className="toc">
+            <aside className="toc" aria-label="On this page">
               <div className="side-label">ON THIS PAGE</div>
               {[
                 "concept",
@@ -782,9 +802,10 @@ export default function Academy({
             <div className="panel">
               <h2>Runnable Go reference</h2>
               <p>
-                Practice integer-cent transfers, mutex-protected accounts,
-                scoped idempotency, JSON handlers, demo authorization, tests,
-                and graceful shutdown.
+                Run the in-memory mode first, then the PostgreSQL-backed API
+                with transactional transfers, password registration, short-lived
+                signed JWTs, and a durable outbox relay and idempotent event
+                consumer.
               </p>
               <a
                 className="primary-link"
@@ -795,15 +816,32 @@ export default function Academy({
                 Open capstone source and run instructions
               </a>
               <p className="muted">
-                The runnable reference uses in-memory storage and a demo token;
-                PostgreSQL, production authentication and event delivery are
-                documented extensions.
+                The persistent mode is a local teaching environment. It includes
+                a signed-token identity service and at-least-once HTTP delivery,
+                not an audited production identity platform or general message
+                broker.
               </p>
               <Code
                 code={
                   "cd project/bank\ngo test -race ./...\nDEMO_TOKEN=local-demo go run ./cmd/api"
                 }
               />
+            </div>
+            <div className="panel">
+              <h2>Persistent local stack</h2>
+              <p>
+                Start PostgreSQL, the API, outbox relay, and event consumer
+                using Docker Compose. Configure random development secrets
+                first. The API is bound to localhost.
+              </p>
+              <Code
+                code={
+                  "export JWT_SECRET=$(openssl rand -hex 32)\nexport EVENT_TOKEN=$(openssl rand -hex 32)\ndocker compose up --build"
+                }
+              />
+              <a href="https://github.com/ovizecodeekit/go-backend-academy/tree/main/project/bank#persistent-mode">
+                Follow registration, transfer and delivery examples
+              </a>
             </div>
             {milestones.map((t, i) => (
               <details key={t} className="panel milestone">
@@ -812,8 +850,8 @@ export default function Academy({
                 </summary>
                 <p>{milestoneDetails[i]}</p>
                 <p className="muted">
-                  See the runnable reference and extension requirements in the
-                  capstone guide.
+                  See the runnable reference, local Compose setup and extension
+                  requirements in the capstone guide.
                 </p>
               </details>
             ))}
