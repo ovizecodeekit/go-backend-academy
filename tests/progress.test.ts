@@ -50,3 +50,17 @@ test("all published units have unique IDs, exercises, and three valid questions"
       assert.ok(q.answer >= 0 && q.answer < q.options.length);
   }
 });
+test("sixteen distinct execution models map to published lessons", async () => {
+  const { scenarios } = await import("../lib/scenarios.ts");
+  assert.equal(scenarios.length, 16);
+  assert.equal(new Set(scenarios.map((s) => s.id)).size, 16);
+  for (const s of scenarios) {
+    assert.ok(lessons.some((l) => l.id === s.lesson));
+    assert.ok(s.steps.length >= 4);
+    assert.ok(
+      s.steps.every(
+        (step) => step.line && step.why && Object.keys(step.state).length > 0,
+      ),
+    );
+  }
+});

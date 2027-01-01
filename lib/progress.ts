@@ -4,12 +4,14 @@ export type RecordProgress = {
   best: number;
   wrong: number[];
 };
+export type Attempt = { id: string; score: number; at: string };
 export type Progress = {
   version: 1;
   current: string;
   lessons: Record<string, RecordProgress>;
   bookmarks: string[];
   capstone: boolean;
+  attempts: Attempt[];
 };
 export const blank = (): Progress => ({
   version: 1,
@@ -17,6 +19,7 @@ export const blank = (): Progress => ({
   lessons: {},
   bookmarks: [],
   capstone: false,
+  attempts: [],
 });
 export const emptyRecord = (): RecordProgress => ({
   read: false,
@@ -53,6 +56,19 @@ export function parseProgress(raw: string): Progress {
     )
       throw Error("Invalid lesson record");
   }
+  const attempts = Array.isArray(p.attempts)
+    ? p.attempts
+        .filter(
+          (a: Attempt) =>
+            a &&
+            typeof a.id === "string" &&
+            Number.isInteger(a.score) &&
+            a.score >= 0 &&
+            a.score <= 3 &&
+            typeof a.at === "string",
+        )
+        .slice(-200)
+    : [];
   return {
     version: 1,
     current: p.current,
@@ -63,6 +79,7 @@ export function parseProgress(raw: string): Progress {
     ),
     bookmarks: p.bookmarks,
     capstone: p.capstone,
+    attempts,
   };
 }
 export function channelAction(

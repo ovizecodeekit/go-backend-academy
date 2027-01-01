@@ -10,6 +10,7 @@ import {
   RecordProgress,
 } from "../lib/progress";
 import VisualLab from "./VisualLab";
+import { scenarios } from "../lib/scenarios";
 const nav = [
   ["", "Overview"],
   ["dashboard", "Dashboard"],
@@ -20,6 +21,7 @@ const nav = [
   ["cheatsheet", "Cheatsheet"],
   ["certificate", "Certificate"],
   ["settings", "Settings"],
+  ["about", "About"],
 ];
 const milestones = [
   "Core account domain",
@@ -308,6 +310,30 @@ export default function Academy({
         p.current === lesson.id ? p : { ...p, current: lesson.id },
       );
   }, [loaded, lesson]);
+  const sceneId = lesson
+    ? (
+        {
+          pointers: "pointers",
+          interfaces: "interface-values",
+          goroutines: "waitgroup",
+          mutex: "mutex",
+          "atomic-once": "mutex",
+          db: "transaction",
+          isolation: "transaction",
+          "context-workers": "pool",
+          workers: "pool",
+          "result-cancel": "pool",
+          "producer-cancel": "pool",
+          select: "select",
+          context: "context",
+          "job-cancel": "context",
+          channels: "channel",
+          buffering: "channel",
+          closing: "channel",
+          deadlocks: "channel",
+        } as Record<string, string>
+      )[lesson.id] || scenarios.find((s) => s.lesson === lesson.id)?.id
+    : undefined;
   const record = lesson
     ? progress.lessons[lesson.id] || emptyRecord()
     : emptyRecord();
@@ -324,6 +350,10 @@ export default function Academy({
       const r = p.lessons[id] || emptyRecord();
       return {
         ...p,
+        attempts: [
+          ...p.attempts,
+          { id, score, at: new Date().toISOString() },
+        ].slice(-200),
         lessons: {
           ...p.lessons,
           [id]: { ...r, best: Math.max(r.best, score), wrong },
@@ -498,57 +528,10 @@ export default function Academy({
                   ))}
                 </ol>
               </section>
-              {[
-                "channels",
-                "buffering",
-                "closing",
-                "deadlocks",
-                "select",
-                "context",
-                "context-workers",
-                "job-cancel",
-                "workers",
-                "propagation",
-                "pointers",
-                "interfaces",
-                "goroutines",
-                "mutex",
-                "atomic-once",
-                "db",
-                "isolation",
-                "result-cancel",
-                "producer-cancel",
-              ].includes(lesson.id) && (
+              {sceneId && (
                 <section id="simulation">
                   <h2>Visual lab</h2>
-                  <VisualLab
-                    key={lesson.id}
-                    initial={
-                      ["pointers", "interfaces"].includes(lesson.id)
-                        ? "pointers"
-                        : lesson.id === "goroutines"
-                          ? "waitgroup"
-                          : ["mutex", "atomic-once"].includes(lesson.id)
-                            ? "mutex"
-                            : ["db", "isolation"].includes(lesson.id)
-                              ? "transaction"
-                              : [
-                                    "result-cancel",
-                                    "producer-cancel",
-                                    "context-workers",
-                                  ].includes(lesson.id)
-                                ? "pool"
-                                : lesson.id === "select"
-                                  ? "select"
-                                  : lesson.id.includes("context") ||
-                                      lesson.id === "job-cancel" ||
-                                      lesson.id === "propagation"
-                                    ? "context"
-                                    : lesson.id === "workers"
-                                      ? "pool"
-                                      : "channel"
-                    }
-                  />
+                  <VisualLab key={lesson.id} initial={sceneId} />
                 </section>
               )}
               <section id="comparison">
@@ -650,31 +633,7 @@ export default function Academy({
                 "quiz",
                 "recap",
               ]
-                .filter(
-                  (s) =>
-                    s !== "simulation" ||
-                    [
-                      "channels",
-                      "buffering",
-                      "closing",
-                      "deadlocks",
-                      "select",
-                      "context",
-                      "context-workers",
-                      "job-cancel",
-                      "workers",
-                      "propagation",
-                      "pointers",
-                      "interfaces",
-                      "goroutines",
-                      "mutex",
-                      "atomic-once",
-                      "db",
-                      "isolation",
-                      "result-cancel",
-                      "producer-cancel",
-                    ].includes(lesson.id),
-                )
+                .filter((s) => s !== "simulation" || !!sceneId)
                 .map((s) => (
                   <a key={s} href={"#" + s}>
                     {s}
@@ -764,13 +723,41 @@ export default function Academy({
                 Resume lesson
               </button>
             </div>
+            <h2>Quiz history</h2>
+            <div className="panel">
+              <p>
+                {progress.attempts.length} recent attempts ·{" "}
+                {progress.attempts.length
+                  ? Math.round(
+                      (progress.attempts.reduce((n, a) => n + a.score, 0) /
+                        progress.attempts.length /
+                        3) *
+                        100,
+                    )
+                  : 0}
+                % average
+              </p>
+              {progress.attempts
+                .slice(-8)
+                .reverse()
+                .map((a, i) => (
+                  <div className="attempt-row" key={a.at + i}>
+                    <span>
+                      {lessons.find((l) => l.id === a.id)?.title || a.id}
+                    </span>
+                    <b>{a.score}/3</b>
+                  </div>
+                ))}
+            </div>
             <h2>Saved lessons</h2>
             {progress.bookmarks.length ? (
-              progress.bookmarks.map((id) => (
-                <button className="tile" key={id} onClick={() => open(id)}>
-                  {lessons.find((l) => l.id === id)?.title || id}
-                </button>
-              ))
+              progress.bookmarks
+                .filter((id) => lessons.some((l) => l.id === id))
+                .map((id) => (
+                  <button className="tile" key={id} onClick={() => open(id)}>
+                    {lessons.find((l) => l.id === id)?.title || id}
+                  </button>
+                ))
             ) : (
               <p className="muted">No bookmarks yet.</p>
             )}
@@ -1010,6 +997,36 @@ export default function Academy({
               </div>
             </div>
           </>
+        ) : section === "about" ? (
+          <>
+            <h1>About Go Backend Academy</h1>
+            <p className="lede">
+              An independent, free curriculum for developers learning Go and
+              practical backend engineering.
+            </p>
+            <div className="panel">
+              <h2>Learning methodology</h2>
+              <p>
+                Read one concept at a time, explore a conceptual simulation,
+                attempt an exercise, compare the reference solution, and
+                complete a knowledge check. All lessons are unlocked.
+              </p>
+              <h2>Scope</h2>
+              <p>
+                Examples are educational and may be snippets. Simulations model
+                specified behavior and do not execute Go. The reference bank is
+                not a real financial system. Completion certificates are
+                self-reported and non-accredited.
+              </p>
+              <a
+                href="https://github.com/ovizecodeekit/go-backend-academy"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open source repository
+              </a>
+            </div>
+          </>
         ) : section === "settings" ? (
           <>
             <h1>Settings</h1>
@@ -1105,7 +1122,7 @@ export default function Academy({
               </div>
               <div className="panel">
                 <span>Visual simulations</span>
-                <strong>8</strong>
+                <strong>{8 + scenarios.length}</strong>
               </div>
             </div>
             <h2>Explore the learning path</h2>

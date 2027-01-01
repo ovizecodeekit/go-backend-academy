@@ -933,3 +933,19 @@ footer {
   color: var(--accent);
   font-weight: 700;
 }
+.attempt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.lab .worker-grid {
+  margin: 15px 0;
+}
+.lab .logs {
+  margin: 15px 0;
+}
+.lab select {
+  max-width: 100%;
+}
