@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import ExtraSimulation from "./ExtraSimulation";
 import { channelAction } from "../lib/progress";
 export default function VisualLab({
   initial = "channel",
@@ -64,6 +65,10 @@ export default function VisualLab({
           ["context", "Cancellation"],
           ["pool", "Worker pool"],
           ["select", "Select"],
+          ["pointers", "Pointers"],
+          ["waitgroup", "WaitGroup"],
+          ["mutex", "Mutex"],
+          ["transaction", "Transactions"],
         ].map(([id, title]) => (
           <button
             className={tab === id ? "active" : ""}
@@ -78,6 +83,9 @@ export default function VisualLab({
         ))}
       </div>
       <p className="muted">Conceptual simulation · not actual Go execution</p>
+      {["pointers", "waitgroup", "mutex", "transaction"].includes(tab) && (
+        <ExtraSimulation key={tab} kind={tab} />
+      )}
       {tab === "channel" && (
         <>
           <h3>Buffered channel</h3>

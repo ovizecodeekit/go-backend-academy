@@ -61,3 +61,52 @@ test("mobile navigation, search and theme persistence", async ({ page }) => {
   await page.getByRole("button", { name: "Dashboard", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
+test("certificate is gated and downloads PDF after completion", async ({
+  page,
+}) => {
+  await page.goto("/certificate");
+  await expect(
+    page.getByRole("button", { name: "Download certificate PDF" }),
+  ).toBeDisabled();
+  const { lessons } = await import("../../lib/curriculum.ts");
+  await page.evaluate(
+    (ids) =>
+      localStorage.setItem(
+        "gba:progress:v1",
+        JSON.stringify({
+          version: 1,
+          current: "setup",
+          lessons: Object.fromEntries(
+            ids.map((id) => [
+              id,
+              { read: true, exercise: true, best: 3, wrong: [] },
+            ]),
+          ),
+          bookmarks: [],
+          capstone: true,
+        }),
+      ),
+    lessons.map((l) => l.id),
+  );
+  await page.reload();
+  await page.getByPlaceholder("Learner name").fill("Sample Learner");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download certificate PDF" }).click();
+  expect((await download).suggestedFilename()).toBe(
+    "go-backend-academy-certificate.pdf",
+  );
+});
+test("transaction simulation stages, rolls back and commits", async ({
+  page,
+}) => {
+  await page.goto("/lab");
+  await page.getByRole("button", { name: "Transactions", exact: true }).click();
+  await page.getByRole("button", { name: "Begin transfer" }).click();
+  await page.getByRole("button", { name: "Rollback" }).click();
+  await expect(
+    page.getByText("ROLLBACK: committed state unchanged"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Begin transfer" }).click();
+  await page.getByRole("button", { name: "Commit", exact: true }).click();
+  await expect(page.getByText("COMMIT: both balances changed")).toBeVisible();
+});

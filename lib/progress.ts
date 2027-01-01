@@ -13,7 +13,7 @@ export type Progress = {
 };
 export const blank = (): Progress => ({
   version: 1,
-  current: "hello",
+  current: "setup",
   lessons: {},
   bookmarks: [],
   capstone: false,
