@@ -64,3 +64,25 @@ test("sixteen distinct execution models map to published lessons", async () => {
     );
   }
 });
+test("all roadmap topics map to unique published lessons in the correct phase", async () => {
+  const { topicLessonIds } = await import("../lib/topic-map.ts");
+  assert.equal(topicLessonIds.length, phases.length);
+  assert.equal(
+    topicLessonIds.flat().length,
+    phases.reduce((n, p) => n + p.topics.length, 0),
+  );
+  assert.equal(
+    new Set(topicLessonIds.flat()).size,
+    topicLessonIds.flat().length,
+  );
+  for (const [i, p] of phases.entries()) {
+    assert.equal(topicLessonIds[i].length, p.topics.length);
+    for (const id of topicLessonIds[i])
+      assert.ok(p.ids.includes(id), p.title + ": " + id);
+  }
+  const channelUnits = phases[2].ids.slice(
+    phases[2].ids.indexOf("channels"),
+    phases[2].ids.indexOf("producer-cancel") + 1,
+  );
+  assert.equal(channelUnits.length, 14);
+});

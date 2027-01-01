@@ -11,6 +11,7 @@ import {
 } from "../lib/progress";
 import VisualLab from "./VisualLab";
 import { scenarios } from "../lib/scenarios";
+import { topicLessonIds } from "../lib/topic-map";
 const nav = [
   ["", "Overview"],
   ["dashboard", "Dashboard"],
@@ -72,6 +73,62 @@ const cheats = [
     "tx, err := db.BeginTx(ctx, nil)\nif err != nil { return err }\ndefer tx.Rollback()\nreturn tx.Commit()",
   ],
   ["HTTP", 'mux.HandleFunc("GET /accounts/{id}", handler)\nctx := r.Context()'],
+  [
+    "Variables and constants",
+    "var balance int64\nconst fee int64 = 25\namount := int64(100)",
+  ],
+  [
+    "Slices and maps",
+    's := []int64{100,200}\ns = append(s,300)\nm := make(map[string]int64)\nv, ok := m["a"]',
+  ],
+  [
+    "Struct methods",
+    "type Account struct { Balance int64 }\nfunc (a *Account) Deposit(n int64) { a.Balance += n }",
+  ],
+  [
+    "Interfaces",
+    "type Reader interface { Get(context.Context,string)(Account,error) }",
+  ],
+  [
+    "Generics",
+    "func First[T any](s []T)(T,bool){\n    if len(s)==0 { var zero T; return zero,false }\n    return s[0],true\n}",
+  ],
+  [
+    "Defer and cleanup",
+    "resource, err := open()\nif err != nil { return err }\ndefer resource.Close()",
+  ],
+  [
+    "Context-aware send",
+    "select {\ncase results <- result:\ncase <-ctx.Done(): return ctx.Err()\n}",
+  ],
+  [
+    "Ticker",
+    "ticker := time.NewTicker(500*time.Millisecond)\ndefer ticker.Stop()\nselect {case <-ticker.C: case <-ctx.Done():}",
+  ],
+  [
+    "JSON input",
+    "r.Body = http.MaxBytesReader(w,r.Body,4096)\ndec := json.NewDecoder(r.Body)\ndec.DisallowUnknownFields()",
+  ],
+  [
+    "SQL placeholders",
+    'err := db.QueryRowContext(ctx,"SELECT balance_cents FROM accounts WHERE id=$1",id).Scan(&balance)',
+  ],
+  [
+    "Testing",
+    "go test -race ./...\ngo test -cover ./...\ngo test -bench=. -benchmem",
+  ],
+  [
+    "Structured logging",
+    'slog.Info("request completed","route","/accounts/{id}","status",200)',
+  ],
+  [
+    "Build and containers",
+    "GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o bank ./cmd/api\ndocker compose up --build",
+  ],
+  [
+    "Event delivery",
+    "Commit ledger + outbox → relay stable ID → consumer durable dedup → acknowledge",
+  ],
 ];
 function safeDraft(id: string) {
   try {
@@ -85,7 +142,7 @@ function Code({ code }: { code: string }) {
   return (
     <div className="code">
       <div className="code-header">
-        <span>GO · EXAMPLE</span>
+        <span>EXAMPLE · SNIPPET</span>
         <button
           onClick={async () => {
             try {
@@ -291,7 +348,10 @@ export default function Academy({
           .querySelector<HTMLInputElement>('input[aria-label="Search lessons"]')
           ?.focus();
       }
-      if (e.key === "Escape") setSearch("");
+      if (e.key === "Escape") {
+        setSearch("");
+        setMobile(false);
+      }
     };
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
@@ -372,9 +432,20 @@ export default function Academy({
   const pending = phases.reduce((n, p) => n + p.topics.length, 0);
   const matches = lessons
     .filter((l) =>
-      (l.title + " " + l.explanation)
+      search
+        .trim()
         .toLowerCase()
-        .includes(search.toLowerCase()),
+        .split(/\s+/)
+        .every((term) =>
+          (l.title + " " + l.goal + " " + l.explanation + " " + l.id)
+            .toLowerCase()
+            .includes(term),
+        ),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.title.toLowerCase().includes(search.toLowerCase())) -
+        Number(a.title.toLowerCase().includes(search.toLowerCase())),
     )
     .slice(0, 8);
   const bookmark = () => {
@@ -402,6 +473,14 @@ export default function Academy({
   const upNext = lessons.find((l) => l.id === progress.current) || lessons[0];
   const eligible = loaded && done === lessons.length && progress.capstone;
   const [cheatQuery, setCheatQuery] = useState("");
+  const [jump, setJump] = useState("");
+  useEffect(() => {
+    const title =
+      lesson?.title || nav.find(([p]) => p === section)?.[1] || "Curriculum";
+    document.title = path
+      ? title + " | Go Backend Academy"
+      : "Go Backend Academy";
+  }, [path, lesson, section]);
   return (
     <div className="shell">
       <a className="skip-link" href="#main-content">
@@ -461,14 +540,20 @@ export default function Academy({
       >
         <div className="side-label">LEARN</div>
         {nav.map(([p, t]) => (
-          <button
+          <a
             key={p}
+            href={"/" + p}
             className={section === p ? "nav-link current" : "nav-link"}
             aria-current={section === p ? "page" : undefined}
-            onClick={() => go(p)}
+            onClick={(e) => {
+              if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                go(p);
+              }
+            }}
           >
             {t}
-          </button>
+          </a>
         ))}
         <div className="side-label">CURRICULUM</div>
         {phases.map((p, i) => (
@@ -477,17 +562,25 @@ export default function Academy({
               {String(i + 1).padStart(2, "0")} · {p.title}
             </summary>
             {p.ids.map((id) => (
-              <button
+              <a
                 key={id}
+                href={"/learn/" + id}
                 className={
                   "lesson-link " + (lesson?.id === id ? "current" : "")
                 }
-                onClick={() => open(id)}
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    open(id);
+                  }
+                }}
                 aria-current={lesson?.id === id ? "page" : undefined}
               >
-                <span>{completed(progress.lessons[id]) ? "✓" : "○"}</span>
+                <span aria-hidden="true">
+                  {completed(progress.lessons[id]) ? "✓" : "○"}
+                </span>
                 {lessons.find((l) => l.id === id)?.title}
-              </button>
+              </a>
             ))}
             <button
               className="lesson-link muted"
@@ -537,7 +630,14 @@ export default function Academy({
               </div>
               <section id="concept">
                 <h2>Concept</h2>
-                <p>{lesson.explanation}</p>
+                {lesson.explanation.split(/\n\n/).map((paragraph, i) => (
+                  <p key={i}>{paragraph}</p>
+                ))}
+                <p className="muted snippet-note">
+                  Examples may be fragments, commands, schemas or annotated
+                  sketches. Add their imports and surrounding context when
+                  practicing locally.
+                </p>
                 <Code code={lesson.code} />
               </section>
               <section id="flow">
@@ -671,8 +771,8 @@ export default function Academy({
                 : "Your path to Go backend engineering"}
             </h1>
             <p className="lede">
-              Ten phases. {lessons.length} lesson units covering the grouped
-              roadmap.
+              Ten phases. {lessons.length} lesson units with a direct learning
+              destination for every roadmap topic.
             </p>
             {phases.map((p, i) =>
               path.includes("phase-") &&
@@ -704,8 +804,25 @@ export default function Academy({
                   <details>
                     <summary>Topics covered by this phase</summary>
                     <ul>
-                      {p.topics.map((t) => (
-                        <li key={t}>{t}</li>
+                      {p.topics.map((t, j) => (
+                        <li key={t}>
+                          <a
+                            href={"/learn/" + topicLessonIds[i][j]}
+                            onClick={(e) => {
+                              if (
+                                !e.ctrlKey &&
+                                !e.metaKey &&
+                                !e.shiftKey &&
+                                !e.altKey
+                              ) {
+                                e.preventDefault();
+                                open(topicLessonIds[i][j]);
+                              }
+                            }}
+                          >
+                            {t}
+                          </a>
+                        </li>
                       ))}
                     </ul>
                   </details>
@@ -742,6 +859,36 @@ export default function Academy({
               <button className="primary" onClick={() => open(upNext.id)}>
                 Resume lesson
               </button>
+            </div>
+            <div className="panel">
+              <h2>Continue from prior study</h2>
+              <p>
+                Choose any lesson to resume where you left off in another course
+                or conversation. No completion or quiz score is marked
+                automatically.
+              </p>
+              <label htmlFor="jump-lesson">Jump to a lesson</label>
+              <select
+                id="jump-lesson"
+                value={jump}
+                onChange={(e) => setJump(e.target.value)}
+              >
+                <option value="">Choose a lesson</option>
+                {phases.map((p) => (
+                  <optgroup key={p.title} label={p.title}>
+                    {p.ids.map((id) => (
+                      <option key={id} value={id}>
+                        {lessons.find((l) => l.id === id)?.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <div className="actions">
+                <button disabled={!jump} onClick={() => open(jump)}>
+                  Open selected lesson
+                </button>
+              </div>
             </div>
             <h2>Quiz history</h2>
             <div className="panel">
@@ -879,6 +1026,10 @@ export default function Academy({
                   {progress.lessons[l.id].wrong.map((i) => (
                     <div key={i}>
                       <b>{l.quiz[i].prompt}</b>
+                      <p>
+                        <strong>Correct answer:</strong>{" "}
+                        {l.quiz[i].options[l.quiz[i].answer]}
+                      </p>
                       <p>{l.quiz[i].explanation}</p>
                     </div>
                   ))}
@@ -1072,7 +1223,8 @@ export default function Academy({
               <h2>Local progress</h2>
               <p>
                 Progress is stored on this browser only. Export backups before
-                clearing site data.
+                clearing site data. Exercise draft text remains in this browser
+                and is not included in the progress JSON.
               </p>
               <div className="actions">
                 <button onClick={exportData}>Export JSON</button>
@@ -1165,8 +1317,8 @@ export default function Academy({
             </div>
             <h2>Explore the learning path</h2>
             <p className="muted">
-              {pending} roadmap topics grouped into lessons. Learn at your own
-              pace.
+              {pending} roadmap topics, each with a direct learning destination.
+              Learn at your own pace.
             </p>
             <div className="cards">
               {phases.map((p, i) => (
