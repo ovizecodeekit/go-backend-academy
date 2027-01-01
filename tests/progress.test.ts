@@ -92,3 +92,37 @@ test("all roadmap topics map to unique published lessons in the correct phase", 
   );
   assert.equal(channelUnits.length, 14);
 });
+
+test("every lesson has distinct deeper teaching and verification guidance", async () => {
+  const { deepDives } = await import("../lib/deep-dive.ts");
+  assert.deepEqual(
+    Object.keys(deepDives).sort(),
+    lessons.map((l) => l.id).sort(),
+  );
+  assert.equal(
+    new Set(Object.values(deepDives).map((d) => d.walkthrough)).size,
+    lessons.length,
+  );
+  assert.equal(
+    new Set(Object.values(deepDives).map((d) => d.verification)).size,
+    lessons.length,
+  );
+  for (const l of lessons) {
+    const d = deepDives[l.id];
+    assert.ok(d.walkthrough.split(/\s+/).length >= 30, l.id);
+    assert.ok(d.verification.split(/\s+/).length >= 20, l.id);
+    assert.notEqual(d.walkthrough, l.explanation, l.id);
+  }
+});
+
+test("the displayed complete cancellation program matches the Go example", async () => {
+  const { cancellationProgram } = await import("../lib/deep-dive.ts");
+  const { readFileSync } = await import("node:fs");
+  assert.equal(
+    cancellationProgram,
+    readFileSync(
+      new URL("../project/bank/examples/canceljob/main.go", import.meta.url),
+      "utf8",
+    ),
+  );
+});
