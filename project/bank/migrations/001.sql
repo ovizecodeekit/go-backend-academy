@@ -22,3 +22,12 @@ CREATE TABLE IF NOT EXISTS users(
 CREATE TABLE IF NOT EXISTS received_events(
  id text PRIMARY KEY, payload jsonb NOT NULL, received_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS refresh_families(
+ id text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id),
+ expires_at timestamptz NOT NULL, revoked_at timestamptz
+);
+CREATE TABLE IF NOT EXISTS refresh_tokens(
+ token_hash bytea PRIMARY KEY, family_id text NOT NULL REFERENCES refresh_families(id) ON DELETE CASCADE,
+ used_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS refresh_family_expiry ON refresh_families(expires_at);

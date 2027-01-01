@@ -8,6 +8,11 @@ for (const path of [
   "/certificate",
   "/project",
   "/settings",
+  "/dashboard",
+  "/learn/phase-3",
+  "/revision",
+  "/cheatsheet",
+  "/about",
 ]) {
   test("WCAG 2.2 AA automated check " + path, async ({ page }) => {
     await page.goto(path);

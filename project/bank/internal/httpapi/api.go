@@ -29,7 +29,9 @@ func (a API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { write(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {
-		if a.Ready != nil && a.Ready(r.Context()) != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+		if a.Ready != nil && a.Ready(ctx) != nil {
 			write(w, 503, map[string]string{"status": "unavailable"})
 			return
 		}
@@ -77,12 +79,52 @@ func (a API) Handler() http.Handler {
 					fail(w, err)
 					return
 				}
+				session, err := a.Identity.StartSession(r.Context(), req.User, token)
+				if err != nil {
+					fail(w, err)
+					return
+				}
 				w.Header().Set("Cache-Control", "no-store")
-				write(w, 200, map[string]string{"access_token": token, "token_type": "Bearer"})
+				write(w, 200, session)
 			}
 		}
 		mux.HandleFunc("POST /register", credentials(true))
 		mux.HandleFunc("POST /login", credentials(false))
+		mux.HandleFunc("POST /refresh", func(w http.ResponseWriter, r *http.Request) {
+			var req struct {
+				Token string `json:"refresh_token"`
+			}
+			if !decode(w, r, &req) {
+				fail(w, bank.ErrInvalid)
+				return
+			}
+			session, err := a.Identity.Rotate(r.Context(), req.Token)
+			if errors.Is(err, auth.ErrCredentials) {
+				write(w, 401, map[string]string{"error": "invalid session"})
+				return
+			}
+			if err != nil {
+				fail(w, err)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			write(w, 200, session)
+		})
+		mux.HandleFunc("POST /logout", func(w http.ResponseWriter, r *http.Request) {
+			var req struct {
+				Token string `json:"refresh_token"`
+			}
+			if !decode(w, r, &req) {
+				fail(w, bank.ErrInvalid)
+				return
+			}
+			if err := a.Identity.Logout(r.Context(), req.Token); err != nil {
+				fail(w, err)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			w.WriteHeader(204)
+		})
 	}
 	mux.HandleFunc("GET /accounts/{id}", a.authorize(func(w http.ResponseWriter, r *http.Request, owner string) {
 		account, err := a.Store.Get(r.Context(), owner, r.PathValue("id"))

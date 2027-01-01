@@ -44,11 +44,35 @@ docker compose exec db psql -U academy -d academy -c 'SELECT id, received_at FRO
 docker compose down
 ```
 
+The login response also includes a random opaque refresh token. POST /refresh with
+`{"refresh_token":"<previous token>"}` to rotate it; reuse of a consumed token revokes
+that family. POST /logout with the current refresh token revokes renewal.
+Already-issued access tokens can remain valid until their 15-minute expiry.
+Do not print or persist raw tokens in logs. Browser deployments need safe cookie
+and CSRF policies; this example is a local API, not a browser login service.
+
 Expected Alice balance after one transfer: 9500 cents. The relay claims
 unpublished events with SKIP LOCKED and sends their stable IDs to the consumer.
 The consumer records each ID once. A failure after consumer acceptance but before
 relay commit may redeliver; the unique event ID prevents a repeated side effect.
 The demo intentionally uses one shared PostgreSQL instance for simplicity.
+
+## Optional real RabbitMQ queue
+
+Use the same random local secrets and start the overlay instead of the HTTP stack:
+
+```sh
+docker compose -f compose.yaml -f compose.rabbit.yaml up --build
+```
+
+The relay publishes a persistent message to a durable queue and waits for a
+publisher confirm before marking the outbox row published. The consumer
+acknowledges only after its durable deduplication insert. Invalid messages are
+dead-lettered; transient database errors requeue and reconnect with backoff.
+A broker confirmation is not proof that the consumer has processed the message.
+Production needs pooled channels, observability, TLS, least privilege, recovery
+and managed persistence/availability; the learning relay deliberately opens one
+bounded connection per publish.
 
 ## Test and explore
 
@@ -58,12 +82,13 @@ go test -race ./...
 go vet ./...
 go build ./...
 # Use a separate disposable PostgreSQL DB, not your application data.
-TEST_DATABASE_URL='postgres://user:password@localhost:5432/disposable?sslmode=disable' go test -race -v ./internal/postgres
+TEST_DATABASE_URL='postgres://user:password@localhost:5432/disposable?sslmode=disable' TEST_AMQP_URL='amqp://user:password@localhost:5672/' go test -race -v ./internal/postgres
 ```
 
 The integration test applies the schema, registers unique users, checks
 authorization and idempotency, runs concurrent transfers, verifies balances,
-tests failure and retry of delivery, and checks consumer deduplication.
+tests refresh rotation and revocation, tests failure and retry of HTTP delivery,
+and checks consumer deduplication and real RabbitMQ confirmed publication.
 
 ## Ten milestones
 
@@ -83,12 +108,11 @@ tests failure and retry of delivery, and checks consumer deduplication.
 
 ## Deliberate limitations
 
-This is not a production identity or banking platform. No real funds, refresh
-token lifecycle, MFA, account recovery, key rotation, per-user distributed rate
-limits, audit-grade ledger or regulated financial controls are implemented.
+This is not a production identity or banking platform. No real funds, MFA, account recovery, production key rotation, per-user distributed
+rate limits, audit-grade ledger or regulated financial controls are implemented.
 Identity tokens are an instructive local HS256 implementation, not a claim of
 production security. Use a maintained identity provider, TLS, secret management,
 migration tooling, durable monitoring, independent review, and rate limiting for
-real applications. The outbox uses HTTP and holds a transaction during bounded
-delivery; production deployments should use leases, backoff/jitter, dead-letter
-handling, and an independent broker or durable queue where appropriate.
+real applications. Both delivery modes hold a transaction during bounded delivery; production
+deployments should use leases, backoff/jitter, operational dead-letter handling,
+and storage/broker configurations appropriate to their reliability needs.

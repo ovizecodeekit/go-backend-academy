@@ -1035,3 +1035,12 @@ a.nav-link.current,
 a.lesson-link.current {
   color: var(--accent);
 }
+@media (max-width: 800px) {
+  .sidebar:not(.visible) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .sidebar.visible {
+    visibility: visible;
+  }
+}

@@ -243,6 +243,7 @@ function Quiz({
               <button
                 key={i}
                 disabled={submitted}
+                aria-pressed={selected === i}
                 className={
                   (selected === i ? "selected " : "") +
                   (submitted && i === question.answer
@@ -263,7 +264,11 @@ function Quiz({
                 role="status"
                 className={selected === question.answer ? "success" : "warning"}
               >
-                {selected === question.answer ? "Correct. " : "Not quite. "}
+                {selected === question.answer
+                  ? "Correct. "
+                  : "Not quite. Correct answer: " +
+                    question.options[question.answer] +
+                    ". "}
                 {question.explanation}
               </p>
               <button
@@ -361,7 +366,10 @@ export default function Academy({
     window.history.pushState(null, "", "/" + p);
     setMobile(false);
     setSearch("");
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    requestAnimationFrame(() =>
+      document.getElementById("main-content")?.focus({ preventScroll: true }),
+    );
   };
   const lesson = path.startsWith("learn/")
     ? lessons.find((l) => l.id === path.split("/").at(-1))
@@ -951,8 +959,8 @@ export default function Academy({
               <p>
                 Run the in-memory mode first, then the PostgreSQL-backed API
                 with transactional transfers, password registration, short-lived
-                signed JWTs, and a durable outbox relay and idempotent event
-                consumer.
+                signed JWTs, rotating refresh sessions, and a durable outbox relay
+                with an idempotent event consumer.
               </p>
               <a
                 className="primary-link"
@@ -964,9 +972,8 @@ export default function Academy({
               </a>
               <p className="muted">
                 The persistent mode is a local teaching environment. It includes
-                a signed-token identity service and at-least-once HTTP delivery,
-                not an audited production identity platform or general message
-                broker.
+                a local signed-token identity service and at-least-once HTTP or
+                RabbitMQ delivery, not an audited production identity platform.
               </p>
               <Code
                 code={
@@ -984,6 +991,12 @@ export default function Academy({
               <Code
                 code={
                   "export JWT_SECRET=$(openssl rand -hex 32)\nexport EVENT_TOKEN=$(openssl rand -hex 32)\ndocker compose up --build"
+                }
+              />
+              <h3>Optional real message broker</h3>
+              <Code
+                code={
+                  "docker compose -f compose.yaml -f compose.rabbit.yaml up --build"
                 }
               />
               <a href="https://github.com/ovizecodeekit/go-backend-academy/tree/main/project/bank#persistent-mode">
