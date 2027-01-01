@@ -110,3 +110,13 @@ test("transaction simulation stages, rolls back and commits", async ({
   await page.getByRole("button", { name: "Commit", exact: true }).click();
   await expect(page.getByText("COMMIT: both balances changed")).toBeVisible();
 });
+test("execution model can step forward and reset", async ({ page }) => {
+  await page.goto("/lab");
+  await page.getByRole("button", { name: "More execution models" }).click();
+  await page.getByLabel("Choose execution model").selectOption("slices");
+  await expect(page.getByText("Executing step 1/4")).toBeVisible();
+  await page.getByRole("button", { name: "Next step" }).click();
+  await expect(page.getByText("Executing step 2/4")).toBeVisible();
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(page.getByText("Executing step 1/4")).toBeVisible();
+});

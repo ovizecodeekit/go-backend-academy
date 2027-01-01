@@ -1,5 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
+import ScenarioPlayer from "./ScenarioPlayer";
+import { scenarios } from "../lib/scenarios";
 import ExtraSimulation from "./ExtraSimulation";
 import { channelAction } from "../lib/progress";
 export default function VisualLab({
@@ -69,9 +71,15 @@ export default function VisualLab({
           ["waitgroup", "WaitGroup"],
           ["mutex", "Mutex"],
           ["transaction", "Transactions"],
+          ["scenarios", "More execution models"],
         ].map(([id, title]) => (
           <button
-            className={tab === id ? "active" : ""}
+            className={
+              tab === id ||
+              (id === "scenarios" && scenarios.some((s) => s.id === tab))
+                ? "active"
+                : ""
+            }
             key={id}
             onClick={() => {
               setTab(id);
@@ -83,6 +91,12 @@ export default function VisualLab({
         ))}
       </div>
       <p className="muted">Conceptual simulation · not actual Go execution</p>
+      {(tab === "scenarios" || scenarios.some((s) => s.id === tab)) && (
+        <ScenarioPlayer
+          key={tab}
+          initial={tab === "scenarios" ? "variables" : tab}
+        />
+      )}
       {["pointers", "waitgroup", "mutex", "transaction"].includes(tab) && (
         <ExtraSimulation key={tab} kind={tab} />
       )}

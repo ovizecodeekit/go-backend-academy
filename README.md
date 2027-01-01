@@ -16,12 +16,12 @@ npm run test:e2e
 Browser tests run against the production build. CI also runs the Go capstone tests.
 ## Learning features
 - Documentation-style navigation, direct lesson URLs, search, light/dark/system themes, feedback quizzes, bookmarks, browser-local progress, JSON import/export and revision.
-- Eight conceptual simulations: channels, cancellation, worker pools, select, pointer copy, WaitGroup, mutex and atomic transaction. No arbitrary Go execution.
+- 24 conceptual simulations: eight direct-manipulation labs plus sixteen distinct step-based execution models covering memory, errors, scheduling, pipelines, context, HTTP, pools, rate limiting and caching. No arbitrary Go execution.
 - Searchable cheatsheet and downloadable client-side self-reported completion PDF gated by completion of all units and capstone self-assessment.
 - Ten project milestones and runnable Go 1.25 educational capstone in `project/bank`, including a concurrent in-memory ledger, idempotent transfer API, input validation, demo authorization, graceful shutdown, race tests, Dockerfile and PostgreSQL schema.
 
 ## Scope and limitations
-The lessons group related roadmap topics rather than claiming to reproduce every historical transcript. Some examples are snippets or annotated pseudocode, not standalone compilable programs. The capstone is not real banking software; durable PostgreSQL integration, production identity, external queues, and distributed services remain guided extensions. Simulation coverage focuses on eight key concepts; the larger simulation catalogue, independent content review, formal accessibility/performance audits and advanced project integrations remain follow-up work. Certificates are non-accredited and self-reported.
+The lessons group related roadmap topics rather than claiming to reproduce every historical transcript. Some examples are snippets or annotated pseudocode, not standalone compilable programs. The capstone is not real banking software; durable PostgreSQL integration, production identity, external queues, and distributed services remain guided extensions. Independent content review, formal accessibility/performance audits and advanced project integrations remain follow-up work. Certificates are non-accredited and self-reported.
 
 ## Architecture
 - `app/`: routes and global design tokens
