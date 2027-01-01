@@ -918,3 +918,18 @@ footer {
     height: 0;
   }
 }
+.tok-keyword {
+  color: #c4b5fd;
+}
+.tok-string {
+  color: #86efac;
+}
+.tok-comment {
+  color: #8ba4bc;
+}
+.primary-link {
+  display: inline-block;
+  margin: 6px 0 14px;
+  color: var(--accent);
+  font-weight: 700;
+}

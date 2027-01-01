@@ -63,6 +63,12 @@ const cheats = [
     "ctx, cancel := context.WithTimeout(parent, 2*time.Second)\ndefer cancel()",
   ],
   ["WaitGroup", "wg.Add(1)\ngo func(){ defer wg.Done(); work() }()\nwg.Wait()"],
+  ["Pointers", "p := &account\n(*p).Balance += 100"],
+  ["Mutex", "mu.Lock()\ndefer mu.Unlock()"],
+  [
+    "SQL transaction",
+    "tx, err := db.BeginTx(ctx, nil)\nif err != nil { return err }\ndefer tx.Rollback()\nreturn tx.Commit()",
+  ],
   ["HTTP", 'mux.HandleFunc("GET /accounts/{id}", handler)\nctx := r.Context()'],
 ];
 function safeDraft(id: string) {
@@ -96,7 +102,30 @@ function Code({ code }: { code: string }) {
         {code.split("\n").map((line, i) => (
           <div key={i}>
             <span className="line-number">{i + 1}</span>
-            <code>{line}</code>
+            <code>
+              {line
+                .split(
+                  /("(?:[^"\\]|\\.)*"|\/\/.*|\b(?:func|package|import|type|struct|interface|var|const|if|else|for|range|return|go|defer|select|case|default|break|continue|nil|true|false|chan|switch)\b)/g,
+                )
+                .map((token, j) => (
+                  <span
+                    key={j}
+                    className={
+                      token.startsWith("//")
+                        ? "tok-comment"
+                        : token.startsWith('\"')
+                          ? "tok-string"
+                          : /^(func|package|import|type|struct|interface|var|const|if|else|for|range|return|go|defer|select|case|default|break|continue|nil|true|false|chan|switch)$/.test(
+                                token,
+                              )
+                            ? "tok-keyword"
+                            : ""
+                    }
+                  >
+                    {token}
+                  </span>
+                ))}
+            </code>
           </div>
         ))}
       </pre>
@@ -339,7 +368,8 @@ export default function Academy({
   };
   const [section] = path.split("/");
   const upNext = lessons.find((l) => l.id === progress.current) || lessons[0];
-  const fullCourseReady = false; // Content coverage must be reviewed before full curriculum certification.
+  const eligible = loaded && done === lessons.length && progress.capstone;
+  const [cheatQuery, setCheatQuery] = useState("");
   return (
     <div className="shell">
       <header>
@@ -479,21 +509,44 @@ export default function Academy({
                 "job-cancel",
                 "workers",
                 "propagation",
+                "pointers",
+                "interfaces",
+                "goroutines",
+                "mutex",
+                "atomic-once",
+                "db",
+                "isolation",
+                "result-cancel",
+                "producer-cancel",
               ].includes(lesson.id) && (
                 <section id="simulation">
                   <h2>Visual lab</h2>
                   <VisualLab
                     key={lesson.id}
                     initial={
-                      lesson.id === "select"
-                        ? "select"
-                        : lesson.id.includes("context") ||
-                            lesson.id === "job-cancel" ||
-                            lesson.id === "propagation"
-                          ? "context"
-                          : lesson.id === "workers"
-                            ? "pool"
-                            : "channel"
+                      ["pointers", "interfaces"].includes(lesson.id)
+                        ? "pointers"
+                        : lesson.id === "goroutines"
+                          ? "waitgroup"
+                          : ["mutex", "atomic-once"].includes(lesson.id)
+                            ? "mutex"
+                            : ["db", "isolation"].includes(lesson.id)
+                              ? "transaction"
+                              : [
+                                    "result-cancel",
+                                    "producer-cancel",
+                                    "context-workers",
+                                  ].includes(lesson.id)
+                                ? "pool"
+                                : lesson.id === "select"
+                                  ? "select"
+                                  : lesson.id.includes("context") ||
+                                      lesson.id === "job-cancel" ||
+                                      lesson.id === "propagation"
+                                    ? "context"
+                                    : lesson.id === "workers"
+                                      ? "pool"
+                                      : "channel"
                     }
                   />
                 </section>
@@ -611,6 +664,15 @@ export default function Academy({
                       "job-cancel",
                       "workers",
                       "propagation",
+                      "pointers",
+                      "interfaces",
+                      "goroutines",
+                      "mutex",
+                      "atomic-once",
+                      "db",
+                      "isolation",
+                      "result-cancel",
+                      "producer-cancel",
                     ].includes(lesson.id),
                 )
                 .map((s) => (
@@ -630,8 +692,8 @@ export default function Academy({
                 : "Your path to Go backend engineering"}
             </h1>
             <p className="lede">
-              Ten phases. {lessons.length} published lesson units. The remaining
-              topics are explicitly marked as planned.
+              Ten phases. {lessons.length} lesson units covering the grouped
+              roadmap.
             </p>
             {phases.map((p, i) =>
               path.includes("phase-") &&
@@ -661,9 +723,7 @@ export default function Academy({
                     ))}
                   </div>
                   <details>
-                    <summary>
-                      Full topic outline (coverage under development)
-                    </summary>
+                    <summary>Topics covered by this phase</summary>
                     <ul>
                       {p.topics.map((t) => (
                         <li key={t}>{t}</li>
@@ -720,8 +780,8 @@ export default function Academy({
             <div className="eyebrow">INTERACTIVE VISUALIZATIONS</div>
             <h1>Visual Lab</h1>
             <p className="lede">
-              Explore channel behavior, worker lifecycles, cancellation and
-              select without executing arbitrary Go code.
+              Explore Go memory, synchronization, channels, cancellation and
+              transactions without executing arbitrary Go code.
             </p>
             <VisualLab />
           </>
@@ -732,6 +792,32 @@ export default function Academy({
               A progressive educational backend, not a system for real financial
               transactions.
             </p>
+            <div className="panel">
+              <h2>Runnable Go reference</h2>
+              <p>
+                Practice integer-cent transfers, mutex-protected accounts,
+                scoped idempotency, JSON handlers, demo authorization, tests,
+                and graceful shutdown.
+              </p>
+              <a
+                className="primary-link"
+                href="https://github.com/ovizecodeekit/go-backend-academy/tree/main/project/bank"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open capstone source and run instructions
+              </a>
+              <p className="muted">
+                The runnable reference uses in-memory storage and a demo token;
+                PostgreSQL, production authentication and event delivery are
+                documented extensions.
+              </p>
+              <Code
+                code={
+                  "cd project/bank\ngo test -race ./...\nDEMO_TOKEN=local-demo go run ./cmd/api"
+                }
+              />
+            </div>
             {milestones.map((t, i) => (
               <details key={t} className="panel milestone">
                 <summary>
@@ -739,8 +825,8 @@ export default function Academy({
                 </summary>
                 <p>{milestoneDetails[i]}</p>
                 <p className="muted">
-                  Milestone outline; complete source implementation and
-                  automated checks are not yet published.
+                  See the runnable reference and extension requirements in the
+                  capstone guide.
                 </p>
               </details>
             ))}
@@ -799,12 +885,22 @@ export default function Academy({
           <>
             <h1>Go cheatsheet</h1>
             <p className="lede">Common patterns for your banking backend.</p>
-            {cheats.map(([t, c]) => (
-              <div key={t}>
-                <h2>{t}</h2>
-                <Code code={c} />
-              </div>
-            ))}
+            <input
+              aria-label="Search cheatsheet"
+              placeholder="Filter reference snippets"
+              value={cheatQuery}
+              onChange={(e) => setCheatQuery(e.target.value)}
+            />
+            {cheats
+              .filter(([t, c]) =>
+                (t + " " + c).toLowerCase().includes(cheatQuery.toLowerCase()),
+              )
+              .map(([t, c]) => (
+                <div key={t}>
+                  <h2>{t}</h2>
+                  <Code code={c} />
+                </div>
+              ))}
           </>
         ) : section === "certificate" ? (
           <>
@@ -823,13 +919,14 @@ export default function Academy({
                 {progress.capstone ? "Complete" : "Pending"}
               </p>
               <div className="warning-box">
-                Full-course certificates are unavailable until the curriculum is
-                fully authored and reviewed. A published-material study record
-                can be printed once all current lessons are completed.
+                {eligible
+                  ? "You're eligible for the self-reported curriculum completion certificate."
+                  : "Complete all published lessons and the capstone self-assessment to unlock the certificate."}
               </div>
               <label>
-                Name
+                Name{" "}
                 <input
+                  maxLength={80}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Learner name"
@@ -837,27 +934,79 @@ export default function Academy({
               </label>
               <button
                 className="primary"
-                disabled={!name.trim() || done !== lessons.length}
-                onClick={() => window.print()}
+                disabled={!eligible || !name.trim()}
+                onClick={async () => {
+                  try {
+                    const { jsPDF } = await import("jspdf");
+                    const pdf = new jsPDF({
+                      orientation: "landscape",
+                      unit: "mm",
+                      format: "a4",
+                    });
+                    pdf.setFillColor(249, 250, 252);
+                    pdf.rect(0, 0, 297, 210, "F");
+                    pdf.setDrawColor(180, 155, 97);
+                    pdf.setLineWidth(1);
+                    pdf.rect(12, 12, 273, 186);
+                    pdf.setTextColor(8, 126, 150);
+                    pdf.setFontSize(16);
+                    pdf.text("GO BACKEND ACADEMY", 148.5, 38, {
+                      align: "center",
+                    });
+                    pdf.setTextColor(20, 35, 49);
+                    pdf.setFontSize(27);
+                    pdf.text("Certificate of Completion", 148.5, 64, {
+                      align: "center",
+                    });
+                    pdf.setFontSize(13);
+                    pdf.text("Presented to", 148.5, 83, { align: "center" });
+                    pdf.setFontSize(24);
+                    pdf.text(
+                      pdf.splitTextToSize(name.trim(), 235),
+                      148.5,
+                      100,
+                      { align: "center" },
+                    );
+                    pdf.setFontSize(13);
+                    pdf.text(
+                      "Completed all " +
+                        lessons.length +
+                        " published learning units and capstone self-assessment.",
+                      148.5,
+                      132,
+                      { align: "center" },
+                    );
+                    pdf.text(
+                      new Date().toLocaleDateString("en-GB"),
+                      148.5,
+                      148,
+                      { align: "center" },
+                    );
+                    pdf.setFontSize(10);
+                    pdf.text(
+                      "Self-reported educational completion - non-accredited",
+                      148.5,
+                      176,
+                      { align: "center" },
+                    );
+                    pdf.save("go-backend-academy-certificate.pdf");
+                  } catch {
+                    setMessage("PDF generation failed. Try again.");
+                  }
+                }}
               >
-                Print / Save study record as PDF
+                Download certificate PDF
               </button>
               <div className="certificate">
                 <div className="eyebrow">GO BACKEND ACADEMY</div>
-                <h2>
-                  {fullCourseReady
-                    ? "Certificate of completion"
-                    : "Published-material study record"}
-                </h2>
+                <h2>Certificate of Completion</h2>
                 <p>Presented to</p>
                 <h2>{name || "Learner name"}</h2>
                 <p>
-                  {done} of {lessons.length} currently published units
-                  completed.
+                  {done} of {lessons.length} units completed · Capstone{" "}
+                  {progress.capstone ? "complete" : "pending"}
                 </p>
-                <p>
-                  Self-reported · Non-accredited · Not a full-course certificate
-                </p>
+                <p>Self-reported · Non-accredited</p>
               </div>
             </div>
           </>
@@ -956,13 +1105,13 @@ export default function Academy({
               </div>
               <div className="panel">
                 <span>Visual simulations</span>
-                <strong>4</strong>
+                <strong>8</strong>
               </div>
             </div>
             <h2>Explore the learning path</h2>
             <p className="muted">
-              {pending} planned roadmap topics. More detailed lessons are being
-              authored; browse published units now.
+              {pending} roadmap topics grouped into lessons. Learn at your own
+              pace.
             </p>
             <div className="cards">
               {phases.map((p, i) => (

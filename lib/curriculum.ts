@@ -1511,3 +1511,66 @@ for (const item of extension) {
   lessons.push(item.lesson);
   phases[item.phase - 1].ids.push(item.lesson.id);
 }
+import { expansion } from "./expansion.ts";
+for (const item of expansion) {
+  lessons.push(item.lesson);
+  phases[item.phase - 1].ids.push(item.lesson.id);
+}
+const preferred = [
+  [
+    "setup",
+    "hello",
+    "types",
+    "control",
+    "functions",
+    "collections",
+    "pointers",
+    "interfaces",
+  ],
+  ["errors", "error-types", "defer", "modules", "unit-tests", "coverage"],
+  [
+    "generics",
+    "constraints",
+    "goroutines",
+    "scheduler",
+    "channels",
+    "buffering",
+    "closing",
+    "workers",
+    "results",
+    "result-errors",
+    "deadlocks",
+    "select",
+    "context",
+    "propagation",
+    "context-workers",
+    "job-cancel",
+    "result-cancel",
+    "producer-cancel",
+    "mutex",
+    "atomic-once",
+    "pipelines",
+    "errgroup",
+  ],
+  ["http", "routing", "json-validation", "middleware"],
+  ["sql-model", "sql-crud", "db", "isolation", "query-design"],
+  ["auth", "passwords", "jwt-auth", "api-protection", "idempotency"],
+  ["architecture", "config-logging", "redis-cache", "jobs-retries"],
+  [
+    "table-tests",
+    "test-doubles",
+    "http-tests",
+    "integration-tests",
+    "fuzz-load",
+  ],
+  ["build-containers", "compose-proxy", "deploy", "ci-monitor"],
+  ["grpc", "websockets", "events", "distributed", "observability"],
+];
+for (let n = 0; n < phases.length; n++) {
+  const p = phases[n];
+  p.ids.sort((a, b) => preferred[n].indexOf(a) - preferred[n].indexOf(b));
+}
+const ordered = phases.flatMap((p) =>
+  p.ids.map((id) => lessons.find((l) => l.id === id)!),
+);
+lessons.splice(0, lessons.length, ...ordered);
