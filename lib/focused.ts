@@ -3505,7 +3505,7 @@ const inputs: Input[] = [
     "Multi-stage builds",
     "Separate compile toolchain from minimal runtime image.",
     "Docker multi-stage builds use a builder image to compile and a separate final image to run artifacts. Copy only required binaries and runtime assets. Use dependency files first to improve caching, build with appropriate CGO settings, and ensure the runtime image has certificates/timezone data if needed. Nonroot runtime reduces privilege; it is not a complete security boundary.",
-    'FROM golang:1.25 AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /bank ./cmd/api\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /bank /bank\nENTRYPOINT ["/bank"]',
+    'FROM golang:1.26.12 AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /bank ./cmd/api\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /bank /bank\nENTRYPOINT ["/bank"]',
     [
       "Download dependencies and compile in builder.",
       "Copy only runtime artifact.",
@@ -3628,7 +3628,7 @@ const inputs: Input[] = [
     "GitHub Actions",
     "Automate build and test checks for pull requests and main.",
     "A GitHub Actions workflow defines triggers, jobs and steps. Use pull_request and push events for CI, pinned reviewed action versions, minimal permissions and explicitly configured toolchain. Service containers support database integration tests. Deployment should follow passing checks and use protected environment/secrets where needed. Keep build logs and artifacts available for debugging.",
-    "name: Go CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-go@v5\n        with: {go-version: '1.25.x'}\n      - run: go test -race ./...",
+    "name: Go CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-go@v5\n        with: {go-version: '1.26.12'}\n      - run: go test -race ./...",
     [
       "Trigger clean runner on commit.",
       "Set up toolchain and test.",

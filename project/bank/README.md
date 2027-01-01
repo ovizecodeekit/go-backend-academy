@@ -1,6 +1,6 @@
 # Bank Account capstone: runnable educational reference
 
-A Go 1.25 teaching application with two modes: an in-memory ledger for learning
+A Go 1.26.12 teaching application with two modes: an in-memory ledger for learning
 concurrency and a persistent PostgreSQL ledger for integration and architecture.
 All balances represent fictional integer cents. **Not real banking software.**
 
@@ -78,6 +78,7 @@ bounded connection per publish.
 
 ```sh
 go mod verify
+govulncheck ./... # install with go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
 go test -race ./...
 go vet ./...
 go build ./...
