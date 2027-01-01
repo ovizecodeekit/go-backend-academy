@@ -46,8 +46,14 @@ test("all published units have unique IDs, exercises, and three valid questions"
   for (const l of lessons) {
     assert.ok(l.explanation && l.exercise && l.solution && l.code);
     assert.equal(l.quiz.length, 3);
-    for (const q of l.quiz)
+    assert.ok(l.goal && l.flow.length >= 3 && l.mistake && l.comparison);
+    assert.equal(new URL(l.reference).protocol, "https:");
+    for (const q of l.quiz) {
       assert.ok(q.answer >= 0 && q.answer < q.options.length);
+      assert.ok(q.prompt.trim() && q.explanation.trim(), l.id);
+      assert.equal(q.options.length, 3, l.id);
+      assert.equal(new Set(q.options).size, 3, l.id);
+    }
   }
 });
 test("sixteen distinct execution models map to published lessons", async () => {

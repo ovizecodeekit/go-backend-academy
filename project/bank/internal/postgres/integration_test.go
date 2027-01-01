@@ -66,11 +66,11 @@ func TestPersistentFlow(t *testing.T) {
 	call("POST", "/login", `{"user":"unknown","password":"bad-password"}`, "", "", 401)
 	token := func(user string) string {
 		w := call("POST", "/login", credentials(user), "", "", 200)
-		var v map[string]string
+		var v auth.Session
 		if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
 			t.Fatal(err)
 		}
-		return v["access_token"]
+		return v.AccessToken
 	}
 	at, bt := token(alice), token(bob)
 	// Refresh rotation, replay revocation, and explicit logout.

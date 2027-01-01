@@ -1352,7 +1352,7 @@ const inputs: Input[] = [
     "Write a framework-neutral GetAccount service signature.",
     "GetAccount(ctx context.Context,owner,id string)(Account,error)",
     "Comparable to Express or Fastify framework adapters around business logic.",
-    "https://gin-gonic.com/docs/",
+    "https://github.com/gin-gonic/gin",
     [
       [
         "Which layer should know gin.Context?",
@@ -3966,7 +3966,7 @@ const inputs: Input[] = [
     "Design duplicate-safe email notification consumer.",
     "Persist event ID and intended side effect atomically where possible; external send still requires provider idempotency or reconciliation.",
     "Like RabbitMQ, Kafka or BullMQ workflows in Node, with distinct delivery guarantees.",
-    "https://www.rabbitmq.com/docs/confirms",
+    "https://pkg.go.dev/github.com/rabbitmq/amqp091-go",
     [
       [
         "At-least-once means?",
