@@ -57,12 +57,11 @@ test("execution images render in all ten phases and have text equivalents", asyn
     await picture.scrollIntoViewIfNeeded();
     await expect
       .poll(() =>
-        picture.evaluate(
-          (img: HTMLImageElement) =>
-            img.complete && img.naturalWidth === diagramDimensions.width,
+        picture.evaluate((img: HTMLImageElement) =>
+          img.complete ? img.naturalWidth : 0,
         ),
       )
-      .toBeTruthy();
+      .toBe(diagramDimensions.width);
     await section.getByText("Read diagram as text", { exact: true }).click();
     await expect(
       section.getByText(executionDiagrams[id].steps[0].state, { exact: true }),
