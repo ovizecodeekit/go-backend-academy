@@ -22,7 +22,7 @@ test("lesson completion persists and mistakes can be reviewed", async ({
   await page.reload();
   await expect(page.locator(".status")).toHaveText("Completed");
   await page
-    .getByRole("button", { name: "Revision Center", exact: true })
+    .getByRole("link", { name: "Revision Center", exact: true })
     .click();
   await expect(page.getByText("Receive-only type?")).toBeVisible();
   await expect(page.getByRole("button", { name: "Retake quiz" })).toBeVisible();
@@ -58,7 +58,7 @@ test("mobile navigation, search and theme persistence", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByLabel("Toggle navigation").click();
-  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
 test("certificate is gated and downloads PDF after completion", async ({
@@ -119,4 +119,74 @@ test("execution model can step forward and reset", async ({ page }) => {
   await expect(page.getByText("Executing step 2/4")).toBeVisible();
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(page.getByText("Executing step 1/4")).toBeVisible();
+});
+test("learner can resume another course without inventing prior scores", async ({
+  page,
+}) => {
+  await page.goto("/dashboard");
+  await page.getByLabel("Jump to a lesson").selectOption("job-cancel");
+  await page.getByRole("button", { name: "Open selected lesson" }).click();
+  await expect(
+    page.getByRole("heading", {
+      name: "12A.12 — Cancellation during job processing",
+    }),
+  ).toBeVisible();
+  await expect(page.locator(".status")).toHaveText("Lesson in progress");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", {
+      name: "12A.12 — Cancellation during job processing",
+    }),
+  ).toBeVisible();
+});
+test("roadmap topic links lead to the individual lessons", async ({ page }) => {
+  await page.goto("/learn/phase-5");
+  await page.getByText("Topics covered by this phase", { exact: true }).click();
+  await page
+    .getByRole("link", { name: "Prepared statements", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Prepared statements", exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle("Prepared statements | Go Backend Academy");
+});
+test("progress JSON round-trip and invalid imports preserve state", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  const fixture = {
+    version: 1,
+    current: "job-cancel",
+    lessons: {
+      "job-cancel": { read: true, exercise: true, best: 2, wrong: [1] },
+    },
+    bookmarks: ["job-cancel"],
+    capstone: false,
+    attempts: [],
+  };
+  page.once("dialog", (d) => d.accept());
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "progress.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(fixture)),
+    });
+  await expect(page.getByText("Progress imported.")).toBeVisible();
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
+  await expect(
+    page.getByText("Invalid progress file; nothing changed."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  const { lessons } = await import("../../lib/curriculum.ts");
+  await expect(
+    page.getByText("1/" + lessons.length, { exact: true }),
+  ).toBeVisible();
 });

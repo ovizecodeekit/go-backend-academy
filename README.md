@@ -1,6 +1,6 @@
 # Go Backend Academy
 
-Free, independent Go backend engineering curriculum. Next.js App Router, React and strict TypeScript. Ten phases and 142 roadmap topics grouped into 68 published units, each with its own concepts, examples, execution flow, exercise, solution and three-question quiz.
+Free, independent Go backend engineering curriculum. Next.js App Router, React and strict TypeScript. Ten phases and 142 roadmap topics mapped directly to 175 published units, each with its own concepts, examples, execution flow, exercise, solution and three-question quiz.
 
 ## Run locally
 Use Node.js 24 and npm:
@@ -21,7 +21,7 @@ Browser tests run against the production build. CI also runs axe accessibility c
 - Ten project milestones and runnable Go 1.25 educational capstone in `project/bank`, including a concurrent memory ledger, persistent PostgreSQL transfers, registration/password hashing and signed JWTs, ownership enforcement, transactional outbox and a separate idempotent HTTP event consumer, Docker Compose and integration tests.
 
 ## Scope and limitations
-The lessons group related roadmap topics rather than claiming to reproduce every historical transcript. Some examples are snippets or annotated pseudocode, not standalone compilable programs. The capstone is a local teaching system, not real banking software. The local identity service is not an audited identity provider, and the HTTP relay is not a full message broker. Independent content review and broader manual accessibility/performance assessments remain follow-up work. Certificates are non-accredited and self-reported.
+Every roadmap topic has a direct lesson destination, with extra worked units for related concepts and the full historical 12A.1–12A.14 sequence. The course is an original educational reconstruction, not a verbatim archive of all prior conversations. Some examples are snippets or annotated pseudocode, not standalone compilable programs. The capstone is a local teaching system, not real banking software. The local identity service is not an audited identity provider, and the HTTP relay is not a full message broker. Automated axe scans cover six core routes in light and dark mode; Lighthouse audits home and a representative lesson. These are sampled automated checks, not a claim of full WCAG certification. Independent human review of every lesson and snippet remains advisable. Certificates are non-accredited and self-reported.
 
 ## Architecture
 - `app/`: routes and global design tokens

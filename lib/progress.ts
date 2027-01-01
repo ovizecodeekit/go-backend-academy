@@ -15,7 +15,7 @@ export type Progress = {
 };
 export const blank = (): Progress => ({
   version: 1,
-  current: "setup",
+  current: "go-introduction",
   lessons: {},
   bookmarks: [],
   capstone: false,
@@ -91,7 +91,7 @@ export function channelAction(
     return {
       state: { ...state, closed: true },
       message: state.closed
-        ? "Already closed"
+        ? "Close on closed channel would panic"
         : "Closed; buffered values retained",
     };
   if (action === "send") {

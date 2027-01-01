@@ -1516,6 +1516,12 @@ for (const item of expansion) {
   lessons.push(item.lesson);
   phases[item.phase - 1].ids.push(item.lesson.id);
 }
+import { focused } from "./focused.ts";
+import { topicLessonIds } from "./topic-map.ts";
+for (const item of focused) {
+  lessons.push(item.lesson);
+  phases[item.phase - 1].ids.push(item.lesson.id);
+}
 const preferred = [
   [
     "setup",
@@ -1568,8 +1574,38 @@ const preferred = [
 ];
 for (let n = 0; n < phases.length; n++) {
   const p = phases[n];
-  p.ids.sort((a, b) => preferred[n].indexOf(a) - preferred[n].indexOf(b));
+  const primary = [...topicLessonIds[n]];
+  const orderedIds =
+    n === 2
+      ? [
+          "slice-aliasing",
+          ...preferred[n],
+          ...primary.filter(
+            (id) => id !== "slice-aliasing" && !preferred[n].includes(id),
+          ),
+        ]
+      : [...primary, ...preferred[n].filter((id) => !primary.includes(id))];
+  p.ids.sort((a, b) => orderedIds.indexOf(a) - orderedIds.indexOf(b));
 }
+// Extra worked explanations for concurrency failure modes observed in practice.
+const teachingNotes: Record<string, string> = {
+  "result-errors":
+    "An unbuffered results channel creates backpressure. If main sends all jobs before it begins receiving results, a larger workload can block: workers await result receivers while main awaits a free jobs slot. Use a concurrent producer and drain results concurrently. Register WaitGroup workers before starting them; close jobs after the producer finishes, and close results only after every sender exits.",
+  deadlocks:
+    "A buffer of capacity two can store hello and world; the third send blocks until a receiver takes an item. Spawning a receiver goroutine lets that send progress, but main may then return before the receiver prints every message. Close the jobs channel when sends finish and wait for the receiver using a WaitGroup. Do not wait for a range receiver to exit before closing its channel.",
+  select:
+    "An unbuffered send in a newly started goroutine may not yet be ready when select executes. A default branch means that select never waits; it does not prove a transaction will never arrive. If both buffered values are ready, select chooses one and exits unless repeated in a loop. Closed drained channels remain ready and yield the zero value with ok=false; set a local channel variable to nil to disable its case while handling other streams.",
+  context:
+    "A ticker emits periodic values on ticker.C; stop it when the worker exits. With a 500ms ticker and a 2s deadline, the deadline and fourth tick can become ready near the same time, so the exact printed count is not guaranteed. time.After creates a one-shot delay whereas a ticker models recurring work. Neither timer interrupts a function that does not select on cancellation.",
+  propagation:
+    "A handler should pass r.Context through service and repository rather than create context.Background inside the chain. A child context may shorten but never extend its parent's effective deadline. WithTimeout returns a cancel function: defer it even if the operation normally finishes quickly.",
+  "context-workers":
+    "A WaitGroup counts the lifetime of two workers, not three jobs: call Add(2) before launching the goroutines. Do not print the channel itself, receive and print each value. In normal completion, send all jobs, close jobs, then Wait so the workers' range/receive loop can finish immediately. The exercise deliberately waits for the timeout by leaving jobs open; that is a cancellation demonstration, not the recommended normal-completion sequence.",
+  "job-cancel":
+    "Compare the two paths: with time.Sleep(4*time.Second), a two-second deadline does not interrupt the sleep and main waits for the function to finish. With select on ctx.Done and the timer, the job returns promptly on deadline under normal scheduling. In a worker, handle the job error, then return or safely report the error using a cancellation-aware send. Cancellation does not automatically roll back an already committed DB write.",
+};
+for (const l of lessons)
+  if (teachingNotes[l.id]) l.explanation += "\n\n" + teachingNotes[l.id];
 const ordered = phases.flatMap((p) =>
   p.ids.map((id) => lessons.find((l) => l.id === id)!),
 );
