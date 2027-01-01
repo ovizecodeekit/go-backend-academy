@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"example.com/academy/bank/internal/events"
 	"fmt"
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -116,7 +117,10 @@ func TestRabbitOutboxDelivery(t *testing.T) {
 	}
 	end()
 	select {
-	case <-done:
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("consumer shutdown error: %v", err)
+		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("consumer did not stop")
 	}

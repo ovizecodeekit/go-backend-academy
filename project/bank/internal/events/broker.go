@@ -50,7 +50,7 @@ func PublishRabbit(ctx context.Context, url string, e Event) error {
 	if err != nil {
 		return err
 	}
-	defer conn.CloseDeadline(time.Now().Add(time.Second))
+	defer func() { _ = conn.CloseDeadline(time.Now().Add(time.Second)) }()
 	// AMQP clears the handshake deadline; reapply for publish/channel calls.
 	if err = socket.SetDeadline(deadline); err != nil {
 		return err
@@ -59,7 +59,6 @@ func PublishRabbit(ctx context.Context, url string, e Event) error {
 	if err != nil {
 		return err
 	}
-	defer ch.Close()
 	if err = declare(ch); err != nil {
 		return err
 	}
@@ -94,25 +93,70 @@ func PublishRabbit(ctx context.Context, url string, e Event) error {
 
 // ConsumeRabbit delivers one active consumer session. The caller reconnects
 // with bounded backoff. Ack happens only after the durable consumer insert.
-func ConsumeRabbit(ctx context.Context, url string, db *sql.DB) error {
-	conn, err := amqp.DialConfig(url, amqp.Config{Dial: amqp.DefaultDial(5 * time.Second)})
+func ConsumeRabbit(ctx context.Context, url string, db *sql.DB) (retErr error) {
+	// Canceling a consumer must interrupt AMQP handshake, RPC and Ack calls,
+	// not just the select waiting for deliveries. Closing the underlying
+	// connection also requeues unacknowledged deliveries at the broker.
+	var socket net.Conn
+	var stopCancel func() bool
+	defer func() {
+		if socket != nil {
+			_ = socket.Close()
+		}
+		if stopCancel != nil {
+			stopCancel()
+		}
+		if ctx.Err() != nil {
+			retErr = ctx.Err()
+		}
+	}()
+	cfg := amqp.Config{Dial: func(network, addr string) (net.Conn, error) {
+		c, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, network, addr)
+		if err != nil {
+			return nil, err
+		}
+		socket = c
+		stopCancel = context.AfterFunc(ctx, func() { _ = c.Close() })
+		if err := c.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
+			_ = c.Close()
+			return nil, err
+		}
+		return c, nil
+	}}
+	conn, err := amqp.DialConfig(url, cfg)
 	if err != nil {
 		return err
 	}
-	defer conn.CloseDeadline(time.Now().Add(time.Second))
+	defer func() {
+		if ctx.Err() != nil {
+			// The cancellation callback also closes the socket. Do not wait
+			// for a graceful AMQP close handshake on a canceled connection.
+			_ = socket.Close()
+			return
+		}
+		_ = conn.CloseDeadline(time.Now().Add(time.Second))
+	}()
+	// The library clears the handshake deadline. Bound setup RPCs separately.
+	if err = socket.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		return err
+	}
 	ch, err := conn.Channel()
 	if err != nil {
 		return err
 	}
-	defer ch.Close()
+	// Connection teardown closes all channels. Avoid a separate channel.Close
+	// RPC racing against cancellation and waiting for a broker acknowledgement.
 	if err = declare(ch); err != nil {
 		return err
 	}
 	if err = ch.Qos(1, 0, false); err != nil {
 		return err
 	}
-	messages, err := ch.ConsumeWithContext(ctx, Queue, "", false, false, false, false, nil)
+	messages, err := ch.Consume(Queue, "", false, false, false, false, nil)
 	if err != nil {
+		return err
+	}
+	if err = socket.SetDeadline(time.Time{}); err != nil {
 		return err
 	}
 	for {
