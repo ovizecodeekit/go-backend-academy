@@ -2,7 +2,7 @@
 
 Version 1.0 · Public educational release
 
-Free, independent Go backend engineering curriculum. Next.js App Router, React and strict TypeScript. Ten phases and 142 roadmap topics mapped directly to 175 published units, each with its own concepts, examples, execution flow, exercise, solution and three-question quiz.
+Free, independent Go backend engineering curriculum. Next.js App Router, React and strict TypeScript. Ten phases and 142 roadmap topics mapped directly to 175 published units, each with its own concepts, examples, execution flow, detailed worked explanation, practical verification criteria, exercise, solution and three-question quiz.
 
 ## Run locally
 Use Node.js 24 and npm:
@@ -29,7 +29,7 @@ Every roadmap topic has a direct lesson destination, with extra worked units for
 ## Architecture
 - `app/`: routes and global design tokens
 - `components/`: client learning interface and visuals
-- `lib/curriculum.ts`, `lib/expansion.ts`: typed learning content
+- `lib/curriculum.ts`, `lib/expansion.ts`, `lib/focused.ts`, `lib/deep-dive.ts`: typed learning content and lesson-specific worked examples
 - `lib/progress.ts`: validated progress and simulation transitions
 - `tests/`: unit and browser regression tests
 - `project/bank/`: Go educational reference and instructions

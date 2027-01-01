@@ -1044,3 +1044,28 @@ a.lesson-link.current {
     visibility: visible;
   }
 }
+
+/* Lesson-specific practice criteria are visually separated from draft editing. */
+.practice-check {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 16px 0;
+}
+.practice-check h3 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+.practice-check p {
+  margin: 0 0 10px;
+}
+.practice-check p:last-child {
+  margin-bottom: 0;
+}
+.logo {
+  background: #076a80;
+}
+.practice-check .muted {
+  color: var(--text);
+}

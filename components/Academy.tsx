@@ -12,6 +12,7 @@ import {
 import VisualLab from "./VisualLab";
 import { scenarios } from "../lib/scenarios";
 import { topicLessonIds } from "../lib/topic-map";
+import { cancellationProgram, deepDives } from "../lib/deep-dive";
 const nav = [
   ["", "Overview"],
   ["dashboard", "Dashboard"],
@@ -445,7 +446,19 @@ export default function Academy({
         .toLowerCase()
         .split(/\s+/)
         .every((term) =>
-          (l.title + " " + l.goal + " " + l.explanation + " " + l.id)
+          (
+            l.title +
+            " " +
+            l.goal +
+            " " +
+            l.explanation +
+            " " +
+            l.id +
+            " " +
+            deepDives[l.id].walkthrough +
+            " " +
+            deepDives[l.id].verification
+          )
             .toLowerCase()
             .includes(term),
         ),
@@ -505,7 +518,9 @@ export default function Academy({
           ☰
         </button>
         <button className="brand" onClick={() => go("")}>
-          <span className="logo">›_</span>
+          <span className="logo" aria-hidden="true">
+            ›_
+          </span>
           <b>
             Go Backend <em>Academy</em>
           </b>
@@ -656,6 +671,42 @@ export default function Academy({
                   ))}
                 </ol>
               </section>
+              <section id="deep-dive">
+                <h2>Worked example and deeper explanation</h2>
+                <p>{deepDives[lesson.id].walkthrough}</p>
+                {lesson.id === "job-cancel" && (
+                  <>
+                    <h3>Complete Go program (run locally)</h3>
+                    <p>
+                      Create main.go with the code below. Run go run main.go for
+                      the two-second deadline, or go run main.go -timeout=5s for
+                      a successful four-second operation.
+                    </p>
+                    <Code code={cancellationProgram} />
+                    <h3>Expected behavior</h3>
+                    <ul>
+                      <li>At startup, Processing: TXN-101 appears.</li>
+                      <li>
+                        With the default deadline, Error: context deadline
+                        exceeded normally appears around two seconds later.
+                      </li>
+                      <li>
+                        With a five-second deadline, Transaction completed:
+                        TXN-101 normally appears after four seconds.
+                      </li>
+                      <li>
+                        When processTransaction returns, its timer is stopped,
+                        and main's deferred cancel releases the context's
+                        resources.
+                      </li>
+                    </ul>
+                    <p className="muted">
+                      Timing is approximate and the transaction is simulated. No
+                      money is moved.
+                    </p>
+                  </>
+                )}
+              </section>
               {sceneId && (
                 <section id="simulation">
                   <h2>Visual lab</h2>
@@ -673,6 +724,15 @@ export default function Academy({
               <section id="exercise">
                 <h2>Practical exercise</h2>
                 <p>{lesson.exercise}</p>
+                <div className="practice-check">
+                  <h3>Verify your understanding</h3>
+                  <p>{deepDives[lesson.id].verification}</p>
+                  <p className="muted">
+                    For tasks involving Go, SQL or services, run the checks in
+                    your own local environment. The browser draft does not
+                    execute code.
+                  </p>
+                </div>
                 <textarea
                   key={lesson.id + ":" + loaded}
                   placeholder="Write your solution here (not executed)..."
@@ -755,6 +815,7 @@ export default function Academy({
               {[
                 "concept",
                 "flow",
+                "deep-dive",
                 "simulation",
                 "comparison",
                 "exercise",
@@ -764,7 +825,7 @@ export default function Academy({
                 .filter((s) => s !== "simulation" || !!sceneId)
                 .map((s) => (
                   <a key={s} href={"#" + s}>
-                    {s}
+                    {s === "deep-dive" ? "Worked example" : s}
                   </a>
                 ))}
             </aside>
@@ -959,8 +1020,8 @@ export default function Academy({
               <p>
                 Run the in-memory mode first, then the PostgreSQL-backed API
                 with transactional transfers, password registration, short-lived
-                signed JWTs, rotating refresh sessions, and a durable outbox relay
-                with an idempotent event consumer.
+                signed JWTs, rotating refresh sessions, and a durable outbox
+                relay with an idempotent event consumer.
               </p>
               <a
                 className="primary-link"
